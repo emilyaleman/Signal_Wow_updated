@@ -1,0 +1,19 @@
+WOW! SIGNAL GAS-MAPPING PIPELINE REPORT
+==========================================
+
+Gaia data: Gaia DR3: released Jun 2022, observations Jul 2014 - May 2017 (stable, recommended now)
+Target velocity: -74.0 km/s (LSR); demo mode: False
+
+Stage status:
+  1. Gaia: query + velocity analysis: ok
+  2. HI gas map: skipped
+  3. SPHEREx ice absorption: skipped
+
+Self-corrections applied:
+  - DR3 RUWE join failed (Error 500:); querying without RUWE
+  - no 'ruwe' column: RUWE cut skipped
+
+Outputs:
+  figures: /Users/emilyaleman/Desktop/Signal_Wow!/wow_output/figures
+  tables:  /Users/emilyaleman/Desktop/Signal_Wow!/wow_output/tables
+  log:     /Users/emilyaleman/Desktop/Signal_Wow!/wow_output/pipeline.log

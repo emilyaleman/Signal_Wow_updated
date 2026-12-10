@@ -1,0 +1,70 @@
+19:00:57 | INFO    | ==============================================================================
+19:00:57 | INFO    | STAGE: 1. Gaia: query + velocity analysis
+19:00:57 | INFO    | ==============================================================================
+19:00:57 | INFO    | Field centre RA=291.7167 Dec=-26.9500; query radius 2.37 deg
+19:01:01 | INFO    |   ADQL: SELECT g.source_id, g.ra, g.dec, g.parallax, g.parallax_error, g.pmra, g.pmdec, g.radial_velocity, g.radial_velocity_error, g.phot_g_mean_mag, r.ruwe FROM gaiadr3.gaia_source AS g LEFT JOIN gaiadr3.ruwe AS r ON g.source_id = r.source_id WHERE 1=CONTAINS(POINT('ICRS', g.ra, g.dec), CIRCLE('ICRS', 291.716667, -26.950000, 2.3694)) AND g.radial_velocity IS NOT NULL
+19:01:15 | WARNING | SELF-CORRECTION: DR3 RUWE join failed (Error 500:); querying without RUWE
+19:01:15 | INFO    |   ADQL: SELECT g.source_id, g.ra, g.dec, g.parallax, g.parallax_error, g.pmra, g.pmdec, g.radial_velocity, g.radial_velocity_error, g.phot_g_mean_mag FROM gaiadr3.gaia_source AS g WHERE 1=CONTAINS(POINT('ICRS', g.ra, g.dec), CIRCLE('ICRS', 291.716667, -26.950000, 2.3694)) AND g.radial_velocity IS NOT NULL
+19:01:41 | INFO    | Gaia query OK: 20882 rows from gaiadr3.gaia_source (cached to /Users/emilyaleman/Desktop/Signal_Wow!/wow_output/cache/gaia_gaiadr3_gaia_source_r2.37.csv)
+19:01:41 | INFO    | 20826 stars with radial velocities (table gaiadr3.gaia_source)
+19:01:41 | WARNING | SELF-CORRECTION: no 'ruwe' column: RUWE cut skipped
+19:01:41 | INFO    | Quality cuts: 20826 -> 12519 stars (rv_err<5.0 km/s)
+19:01:41 | INFO    |   window +/-15.0 km/s around -74: 157 stars within 1.0 deg
+19:01:41 | INFO    | 
+Velocity statistics (sigma-clipped Gaussian core; p_excess = Poisson P(N>=observed)):
+      field  radius_deg    n   mean  median     std  observed  expected  p_excess
+RA19h25m26s         1.0 2250 5.1120  3.8877 46.8065       117  142.2132    0.9865
+RA19h25m26s         2.0 9085 5.4768  4.3710 47.5450       514  582.1200    0.9981
+RA19h28m18s         1.0 2064 5.9152  4.0004 46.1626       100  123.7203    0.9874
+RA19h28m18s         2.0 8526 4.8074  3.8029 46.7860       466  544.2431    0.9997
+19:01:41 | INFO    | NOTE: Galactic velocity tails are not Gaussian, so p_excess is a descriptive indicator, NOT a detection significance.
+19:01:41 | INFO    | 
+Candidates: {'n_candidates': 612, 'tol_used': 15.0, 'n_with_good_distance': 577, 'median_dist_pc': 1967.6775506911358, 'min_dist_pc': 62.65497203773669, 'max_dist_pc': 11306.65053210986}
+19:01:41 | INFO    | 
+          source_id      ra     dec   v_lsr  radial_velocity_error  parallax  parallax_error  dist_pc  phot_g_mean_mag
+6759616897083176704 290.466 -28.091 -73.995                  3.697     1.599           0.020  625.242           13.331
+6766490287865853440 291.745 -25.710 -74.034                  2.092     0.108           0.019 9282.254           13.944
+6769586714467917056 291.026 -25.048 -74.046                  1.753     0.114           0.016 8767.472           13.404
+6766258256551381120 292.947 -26.335 -73.938                  2.768     2.081           0.017  480.468           13.643
+6766517840078825600 292.512 -25.913 -73.924                  0.457     0.225           0.016 4435.317           12.169
+6765930567728210304 290.655 -27.011 -74.080                  4.656     1.229           0.028  813.412           13.557
+6764836240123831680 292.567 -28.364 -74.080                  2.370     0.443           0.018 2255.448           13.347
+6766299488237875968 293.567 -25.839 -74.135                  3.095     0.295           0.022 3391.200           14.259
+6764805453797386880 292.125 -28.279 -74.182                  2.220     0.454           0.015 2201.555           12.344
+6766581371232162944 292.865 -25.142 -74.198                  1.723     0.363           0.020 2755.091           12.996
+6769240200808437248 289.418 -25.998 -73.793                  1.264     0.116           0.019 8587.043           13.238
+6769569264022001408 290.528 -25.186 -73.751                  4.306     1.461           0.025  684.610           10.910
+6759568037535154304 290.132 -28.549 -73.735                  0.965     0.105           0.014 9553.396           12.838
+6759889953924678144 289.425 -27.672 -74.300                  3.442     0.103           0.023      NaN           14.435
+6765570099711015424 291.566 -28.171 -73.675                  0.204     0.284           0.021 3522.954           11.455
+19:01:41 | INFO    |   figure saved: /Users/emilyaleman/Desktop/Signal_Wow!/wow_output/figures/gaia_velocity_histograms.png
+19:01:42 | INFO    |   figure saved: /Users/emilyaleman/Desktop/Signal_Wow!/wow_output/figures/gaia_sky_candidates.png
+19:01:42 | INFO    |   figure saved: /Users/emilyaleman/Desktop/Signal_Wow!/wow_output/figures/gaia_velocity_vs_distance.png
+19:01:42 | INFO    | ==============================================================================
+19:01:42 | INFO    | STAGE: 2. HI gas map
+19:01:42 | INFO    | ==============================================================================
+19:01:42 | WARNING | No HI cube supplied (--hi-cube path/to/HI4PI_or_GALFA_cube.fits): stage skipped.
+19:01:42 | INFO    | ==============================================================================
+19:01:42 | INFO    | STAGE: 3. SPHEREx ice absorption
+19:01:42 | INFO    | ==============================================================================
+19:01:42 | WARNING | No SPHEREx spectra folder (--spherex-dir). Build one CSV per candidate star (wavelength_um, flux, flux_err) from IRSA, named <source_id>.csv. Stage skipped.
+19:01:42 | INFO    | 
+WOW! SIGNAL GAS-MAPPING PIPELINE REPORT
+==========================================
+
+Gaia data: Gaia DR3: released Jun 2022, observations Jul 2014 - May 2017 (stable, recommended now)
+Target velocity: -74.0 km/s (LSR); demo mode: False
+
+Stage status:
+  1. Gaia: query + velocity analysis: ok
+  2. HI gas map: skipped
+  3. SPHEREx ice absorption: skipped
+
+Self-corrections applied:
+  - DR3 RUWE join failed (Error 500:); querying without RUWE
+  - no 'ruwe' column: RUWE cut skipped
+
+Outputs:
+  figures: /Users/emilyaleman/Desktop/Signal_Wow!/wow_output/figures
+  tables:  /Users/emilyaleman/Desktop/Signal_Wow!/wow_output/tables
+  log:     /Users/emilyaleman/Desktop/Signal_Wow!/wow_output/pipeline.log
