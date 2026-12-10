@@ -1,23 +1,22 @@
-12:56:34 | INFO    | ==============================================================================
-12:56:34 | INFO    | STAGE: 1. Gaia: query + velocity analysis
-12:56:34 | INFO    | ==============================================================================
-12:56:34 | INFO    | Field centre RA=291.7167 Dec=-26.9500; query radius 2.37 deg
-12:56:40 | INFO    |   ADQL: SELECT g.source_id, g.ra, g.dec, g.parallax, g.parallax_error, g.pmra, g.pmdec, g.radial_velocity, g.radial_velocity_error, g.phot_g_mean_mag, g.ruwe, g.azero_gspphot, g.ag_gspphot, g.teff_gspphot, g.distance_gspphot FROM gaiadr3.gaia_source AS g WHERE 1=CONTAINS(POINT('ICRS', g.ra, g.dec), CIRCLE('ICRS', 291.716667, -26.950000, 2.3694)) AND g.radial_velocity IS NOT NULL
-12:58:03 | INFO    | Gaia query OK: 20882 rows from gaiadr3.gaia_source (cached to /Users/emilyaleman/Desktop/Signal_Wow_updated/wow_output/cache/gaia_gaiadr3_gaia_source_r2.37_v2.csv)
-12:58:03 | INFO    | 20826 stars with radial velocities (table gaiadr3.gaia_source)
-12:58:03 | INFO    | Quality cuts: 20826 -> 11382 stars (rv_err<5.0 km/s, RUWE<1.4)
-12:58:03 | INFO    |   window +/-15.0 km/s around -74: 142 stars within 1.0 deg
-12:58:03 | INFO    | 
+14:25:58 | INFO    | ==============================================================================
+14:25:58 | INFO    | STAGE: 1. Gaia: query + velocity analysis
+14:25:58 | INFO    | ==============================================================================
+14:25:58 | INFO    | Field centre RA=291.7167 Dec=-26.9500; query radius 2.37 deg
+14:25:59 | INFO    | Using cached Gaia result: /Users/emilyaleman/Desktop/Signal_Wow_updated/wow_output/cache/gaia_gaiadr3_gaia_source_r2.37_v2.csv
+14:25:59 | INFO    | 20826 stars with radial velocities (table gaiadr3.gaia_source)
+14:25:59 | INFO    | Quality cuts: 20826 -> 11382 stars (rv_err<5.0 km/s, RUWE<1.4)
+14:25:59 | INFO    |   window +/-15.0 km/s around -74: 142 stars within 1.0 deg
+14:25:59 | INFO    | 
 Velocity statistics (sigma-clipped Gaussian core; p_excess = Poisson P(N>=observed)):
       field  radius_deg    n   mean  median     std  observed  expected  p_excess
 RA19h25m26s         1.0 2042 6.2314  5.4699 47.5071       105  127.3351    0.9810
 RA19h25m26s         2.0 8274 6.1468  5.1535 48.5684       458  536.5693    0.9998
 RA19h28m18s         1.0 1876 6.8004  5.2092 47.0112        91  112.6002    0.9839
 RA19h28m18s         2.0 7741 5.3931  4.2749 47.6566       417  499.3292    0.9999
-12:58:03 | INFO    | NOTE: Galactic velocity tails are not Gaussian, so p_excess is a descriptive indicator, NOT a detection significance.
-12:58:03 | INFO    | 
+14:25:59 | INFO    | NOTE: Galactic velocity tails are not Gaussian, so p_excess is a descriptive indicator, NOT a detection significance.
+14:25:59 | INFO    | 
 Candidates: {'n_candidates': 548, 'tol_used': 15.0, 'n_with_good_distance': 518, 'median_dist_pc': 2201.8022746654938, 'min_dist_pc': 62.65497203773669, 'max_dist_pc': 11306.65053210986}
-12:58:03 | INFO    | 
+14:25:59 | INFO    | 
           source_id      ra     dec   v_lsr  radial_velocity_error  parallax  parallax_error  dist_pc  phot_g_mean_mag
 6759616897083176704 290.466 -28.091 -73.995                  3.697     1.599           0.020  625.242           13.331
 6766490287865853440 291.745 -25.710 -74.034                  2.092     0.108           0.019 9282.254           13.944
@@ -34,18 +33,18 @@ Candidates: {'n_candidates': 548, 'tol_used': 15.0, 'n_with_good_distance': 518,
 6759889953924678144 289.425 -27.672 -74.300                  3.442     0.103           0.023      NaN           14.435
 6765570099711015424 291.566 -28.171 -73.675                  0.204     0.284           0.021 3522.954           11.455
 6768937835110180864 289.638 -26.871 -73.655                  0.677     2.409           0.015  415.137           11.586
-12:58:03 | INFO    | Ice targets (any velocity, within 2.0 deg of a field): 9675 stars -> /Users/emilyaleman/Desktop/Signal_Wow_updated/wow_output/tables/ice_targets.csv
-12:58:03 | INFO    |   figure saved: /Users/emilyaleman/Desktop/Signal_Wow_updated/wow_output/figures/gaia_velocity_histograms.png
-12:58:04 | INFO    |   figure saved: /Users/emilyaleman/Desktop/Signal_Wow_updated/wow_output/figures/gaia_sky_candidates.png
-12:58:04 | INFO    |   figure saved: /Users/emilyaleman/Desktop/Signal_Wow_updated/wow_output/figures/gaia_velocity_vs_distance.png
-12:58:04 | INFO    | ==============================================================================
-12:58:04 | INFO    | STAGE: 2. HI gas map
-12:58:04 | INFO    | ==============================================================================
-12:58:04 | WARNING | No HI cube supplied (--hi-cube path/to/HI4PI_or_GALFA_cube.fits): stage skipped.
-12:58:04 | INFO    | ==============================================================================
-12:58:04 | INFO    | STAGE: 3. Dust: ice feasibility
-12:58:04 | INFO    | ==============================================================================
-12:58:05 | INFO    | 
+14:25:59 | INFO    | Ice targets (any velocity, within 2.0 deg of a field): 9675 stars -> /Users/emilyaleman/Desktop/Signal_Wow_updated/wow_output/tables/ice_targets.csv
+14:26:00 | INFO    |   figure saved: /Users/emilyaleman/Desktop/Signal_Wow_updated/wow_output/figures/gaia_velocity_histograms.png
+14:26:00 | INFO    |   figure saved: /Users/emilyaleman/Desktop/Signal_Wow_updated/wow_output/figures/gaia_sky_candidates.png
+14:26:00 | INFO    |   figure saved: /Users/emilyaleman/Desktop/Signal_Wow_updated/wow_output/figures/gaia_velocity_vs_distance.png
+14:26:00 | INFO    | ==============================================================================
+14:26:00 | INFO    | STAGE: 2. HI gas map
+14:26:00 | INFO    | ==============================================================================
+14:26:00 | WARNING | No HI cube supplied (--hi-cube path/to/HI4PI_or_GALFA_cube.fits): stage skipped.
+14:26:00 | INFO    | ==============================================================================
+14:26:00 | INFO    | STAGE: 3. Dust: ice feasibility
+14:26:00 | INFO    | ==============================================================================
+14:26:00 | INFO    | 
 Gaia GSP-Phot extinction of the ice targets:
   n_targets: 9675
   n_with_A0: 7127
@@ -60,7 +59,7 @@ Gaia GSP-Phot extinction of the ice targets:
   n_A0_above_CO_threshold: 0
   predicted_tau_H2O_median: 0
   predicted_tau_H2O_max: 0
-12:58:05 | INFO    | 
+14:26:00 | INFO    | 
 A0 vs distance:
  dist_lo_pc  dist_hi_pc    n  A0_median  A0_p84
           0       500.0 1240      0.247   0.392
@@ -68,20 +67,29 @@ A0 vs distance:
        1000      2000.0 1309      0.443   0.659
        2000      4000.0 1752      0.646   0.899
        4000         inf  989      0.721   1.135
-12:58:05 | INFO    | 
+14:26:00 | INFO    | 
 SFD dust map (A_V = 3.1 E(B-V)_SandF):
       field      l       b  cutout_deg  ebv_SandF_centre  ebv_SandF_mean  ebv_SandF_max  AV_centre  AV_max
 RA19h25m26s 11.657 -18.899         4.0             0.082           0.083          0.090      0.255   0.280
 RA19h28m18s 11.904 -19.494         4.0             0.087           0.087          0.094      0.270   0.291
-12:58:05 | INFO    | 
+14:26:00 | INFO    | 
 ICE FEASIBILITY: Extinction is far below the H2O-ice threshold (A_V ~ 3.2 mag): median Gaia A0 = 0.38 mag; dust-map A_V <= 0.29 mag over the whole field. Expect ice UPPER LIMITS, not an ice map.
-12:58:05 | INFO    |   figure saved: /Users/emilyaleman/Desktop/Signal_Wow_updated/wow_output/figures/dust_extinction.png
-12:58:05 | INFO    | ==============================================================================
-12:58:05 | INFO    | STAGE: 4. SPHEREx ice absorption
-12:58:05 | INFO    | ==============================================================================
-12:58:05 | WARNING | Dust stage: ice is NOT expected in this field. Any SPHEREx measurements below should be read as upper limits; a few >3 sigma 'detections' are expected by chance.
-12:58:05 | WARNING | No SPHEREx spectra folder (--spherex-dir). Build one CSV per star listed in /Users/emilyaleman/Desktop/Signal_Wow_updated/wow_output/tables/ice_targets.csv (wavelength_um, flux, flux_err) from IRSA SPHEREx products, named <source_id>.csv. Stage skipped.
-12:58:05 | INFO    | 
+14:26:01 | INFO    |   figure saved: /Users/emilyaleman/Desktop/Signal_Wow_updated/wow_output/figures/dust_extinction.png
+14:26:01 | INFO    | ==============================================================================
+14:26:01 | INFO    | STAGE: 4. SPHEREx ice absorption
+14:26:01 | INFO    | ==============================================================================
+14:26:01 | WARNING | Dust stage: ice is NOT expected in this field. Any SPHEREx measurements below should be read as upper limits; a few >3 sigma 'detections' are expected by chance.
+14:26:01 | INFO    | 
+Ice absorption statistics (detection = tau/error > 3, cool stars excluded per band;
+expected_false_3sigma = chance detections if there were no ice at all):
+        n  n_usable  n_flagged_cool_star  n_detected_3sigma  frac  expected_false_3sigma  median_tau_detected  median_3sigma_upper_limit
+H2O  93.0      83.0                  1.0                0.0   0.0                 0.1120                  NaN                     0.0226
+CO2  93.0      91.0                  0.0                0.0   0.0                 0.1228                  NaN                     0.0422
+CO   93.0      87.0                  6.0                0.0   0.0                 0.1174                  NaN                     0.0657
+14:26:01 | INFO    |   figure saved: /Users/emilyaleman/Desktop/Signal_Wow_updated/wow_output/figures/ice_example_spectra.png
+14:26:01 | INFO    |   figure saved: /Users/emilyaleman/Desktop/Signal_Wow_updated/wow_output/figures/ice_maps.png
+14:26:01 | INFO    |   figure saved: /Users/emilyaleman/Desktop/Signal_Wow_updated/wow_output/figures/ice_tau_vs_extinction.png
+14:26:01 | INFO    | 
 WOW! SIGNAL GAS-MAPPING PIPELINE REPORT
 ==========================================
 
@@ -92,7 +100,7 @@ Stage status:
   1. Gaia: query + velocity analysis: ok
   2. HI gas map: skipped
   3. Dust: ice feasibility: ok
-  4. SPHEREx ice absorption: skipped
+  4. SPHEREx ice absorption: ok
 
 Ice feasibility (dust):
   Extinction is far below the H2O-ice threshold (A_V ~ 3.2 mag): median Gaia A0 = 0.38 mag; dust-map A_V <= 0.29 mag over the whole field. Expect ice UPPER LIMITS, not an ice map.

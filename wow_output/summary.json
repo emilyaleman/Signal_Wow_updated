@@ -13,7 +13,7 @@
       "attempts": 1
     },
     "4. SPHEREx ice absorption": {
-      "status": "skipped",
+      "status": "ok",
       "attempts": 1
     }
   },
@@ -37,45 +37,45 @@
           "field": "RA19h25m26s",
           "radius_deg": 1.0,
           "n": 2042,
-          "mean": 6.231442877435687,
-          "median": 5.469871092973159,
-          "std": 47.50706906554145,
+          "mean": 6.231442860640161,
+          "median": 5.469871095902847,
+          "std": 47.50706907354671,
           "observed": 105,
-          "expected": 127.33506672025477,
-          "p_excess": 0.9809537649469972
+          "expected": 127.33506683036367,
+          "p_excess": 0.9809537653862392
         },
         {
           "field": "RA19h25m26s",
           "radius_deg": 2.0,
           "n": 8274,
-          "mean": 6.146753107543024,
-          "median": 5.153517226085876,
-          "std": 48.56836842247949,
+          "mean": 6.146753110293475,
+          "median": 5.153517220205139,
+          "std": 48.56836841649394,
           "observed": 458,
-          "expected": 536.569299690868,
-          "p_excess": 0.9997634317099899
+          "expected": 536.5692995373034,
+          "p_excess": 0.9997634317042625
         },
         {
           "field": "RA19h28m18s",
           "radius_deg": 1.0,
           "n": 1876,
-          "mean": 6.800428178489495,
-          "median": 5.209171673590044,
-          "std": 47.0112443941882,
+          "mean": 6.80042814737986,
+          "median": 5.209171669610552,
+          "std": 47.011244454936666,
           "observed": 91,
-          "expected": 112.60023646392796,
-          "p_excess": 0.983855095998501
+          "expected": 112.60023684894787,
+          "p_excess": 0.9838550974124158
         },
         {
           "field": "RA19h28m18s",
           "radius_deg": 2.0,
           "n": 7741,
-          "mean": 5.393098197429921,
-          "median": 4.2748633565664536,
-          "std": 47.65658254512052,
+          "mean": 5.393098186915966,
+          "median": 4.274863425215745,
+          "std": 47.65658256634006,
           "observed": 417,
-          "expected": 499.3291533287995,
-          "p_excess": 0.9999303269971279
+          "expected": 499.32915386915414,
+          "p_excess": 0.9999303270037454
         }
       ]
     },
@@ -83,12 +83,12 @@
       "gaia_A0": {
         "n_targets": 9675,
         "n_with_A0": 7127,
-        "A0_p16": 0.17951599895954132,
-        "A0_p50": 0.3817000091075897,
-        "A0_p84": 0.7653519940376282,
-        "A0_p95": 1.0522400021553038,
-        "A0_p99": 1.8305439805984463,
-        "A0_max": 3.19320011138916,
+        "A0_p16": 0.179516,
+        "A0_p50": 0.3817,
+        "A0_p84": 0.765352,
+        "A0_p95": 1.0522399999999998,
+        "A0_p99": 1.8305439999999966,
+        "A0_max": 3.1932,
         "n_A0_above_H2O_threshold": 0,
         "n_A0_above_CO2_threshold": 0,
         "n_A0_above_CO_threshold": 0,
@@ -122,6 +122,38 @@
       "AV_ceiling_dust_map": 0.2914,
       "ice_feasible": false,
       "verdict": "Extinction is far below the H2O-ice threshold (A_V ~ 3.2 mag): median Gaia A0 = 0.38 mag; dust-map A_V <= 0.29 mag over the whole field. Expect ice UPPER LIMITS, not an ice map."
+    },
+    "ice": {
+      "H2O": {
+        "n": 93,
+        "n_usable": 83,
+        "n_flagged_cool_star": 1,
+        "n_detected_3sigma": 0,
+        "frac": 0.0,
+        "expected_false_3sigma": 0.11204153662529773,
+        "median_tau_detected": NaN,
+        "median_3sigma_upper_limit": 0.022578741622990978
+      },
+      "CO2": {
+        "n": 93,
+        "n_usable": 91,
+        "n_flagged_cool_star": 0,
+        "n_detected_3sigma": 0,
+        "frac": 0.0,
+        "expected_false_3sigma": 0.12284072087833847,
+        "median_tau_detected": NaN,
+        "median_3sigma_upper_limit": 0.042247312863774894
+      },
+      "CO": {
+        "n": 93,
+        "n_usable": 87,
+        "n_flagged_cool_star": 6,
+        "n_detected_3sigma": 0,
+        "frac": 0.0,
+        "expected_false_3sigma": 0.1174411287518181,
+        "median_tau_detected": NaN,
+        "median_3sigma_upper_limit": 0.06566949663740781
+      }
     }
   },
   "self_corrections": []

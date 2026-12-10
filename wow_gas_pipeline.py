@@ -595,7 +595,8 @@ def stage_gaia(cfg: Config, attempt: int, results: dict):
     # in front of the star, so the star's radial velocity is irrelevant to the ice.
     # (These are still stars with a Gaia RV, i.e. bright, G <~ 15: good SPHEREx S/N.)
     targets = good[good[sepcols].min(axis=1) <= max(radii)].copy()
-    tcols = [c for c in ["source_id", "ra", "dec", "l", "b", "phot_g_mean_mag", "v_lsr", "dist_pc",
+    tcols = [c for c in ["source_id", "ra", "dec", "pmra", "pmdec", "l", "b", "phot_g_mean_mag",
+                         "v_lsr", "dist_pc",
                          "distance_gspphot", "azero_gspphot", "ag_gspphot", "teff_gspphot", *sepcols]
              if c in targets.columns]
     targets[tcols].to_csv(cfg.tables / "ice_targets.csv", index=False)
@@ -1056,8 +1057,10 @@ def measure_band(wave, flux, err, band: dict) -> dict:
     km = (wave >= core[0]) & (wave <= core[1])
     good = np.isfinite(flux) & (flux > 0)
     cm, km = cm & good, km & good
-    if cm.sum() < 4 or km.sum() < 2:
-        return nan
+    side1 = ((wave >= c1[0]) & (wave <= c1[1]) & good).sum()
+    side2 = ((wave >= c2[0]) & (wave <= c2[1]) & good).sum()
+    if cm.sum() < 4 or km.sum() < 2 or side1 < 2 or side2 < 2:
+        return nan                                     # a one-sided continuum is an extrapolation
     # Continuum = straight line in log(flux) vs log(wavelength) (a local power law). A plain
     # linear fit in flux biases tau high across wide windows because stellar spectra are convex.
     lw_c, lf_c = np.log(wave[cm]), np.log(flux[cm])
@@ -1088,6 +1091,9 @@ def measure_band(wave, flux, err, band: dict) -> dict:
 def read_spectrum(path: Path):
     d = pd.read_csv(path)
     d.columns = [c.strip().lower() for c in d.columns]
+    if "use" in d.columns:                     # spherex_extract.py marks outliers with use=0
+        d = d[d["use"] == 1]
+    d = d[np.isfinite(d["flux"])]
     w = d["wavelength_um"].values.astype(float)
     f = d["flux"].values.astype(float)
     e = d["flux_err"].values.astype(float) if "flux_err" in d.columns else None

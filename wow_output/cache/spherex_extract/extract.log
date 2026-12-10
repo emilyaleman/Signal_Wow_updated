@@ -1,0 +1,69 @@
+13:54:43 | INFO    | 93 stars selected (beams); G = 9.7..15.0
+13:54:45 | INFO    | Gaia neighbours: G < 19.0 within 0.53 deg
+13:56:42 | INFO    | SIA: 801 Level 2 images overlap the selected stars
+13:56:42 | INFO    | 801 images, 0 already done, 801 to process with 16 workers
+13:57:06 | INFO    |   calibration cached: ('EPSF', '3', '')
+13:57:06 | INFO    |   calibration cached: ('WCS-WAVE', '3', 'Calibration source file: spectral_wcs_3_v2.2.fits')
+13:57:10 | INFO    |   25/801 images (0 failed), 0.5 min, ETA 14.4 min
+13:57:28 | INFO    |   calibration cached: ('EPSF', '6', 'Calibration source file: epsf_6_20260507.fits')
+13:57:28 | INFO    |   calibration cached: ('WCS-WAVE', '6', 'Calibration source file: spectral_wcs_6_v3.0.fits')
+13:57:33 | INFO    |   50/801 images (0 failed), 0.8 min, ETA 12.6 min
+13:57:50 | INFO    |   75/801 images (0 failed), 1.1 min, ETA 10.9 min
+13:58:20 | INFO    |   100/801 images (0 failed), 1.6 min, ETA 11.4 min
+13:59:03 | INFO    |   calibration cached: ('EPSF', '2', 'Calibration source file: epsf_2_20260507.fits')
+13:59:03 | INFO    |   calibration cached: ('WCS-WAVE', '2', 'Calibration source file: spectral_wcs_2_v2.2.fits')
+13:59:04 | INFO    |   125/801 images (0 failed), 2.4 min, ETA 12.8 min
+13:59:40 | INFO    |   150/801 images (0 failed), 3.0 min, ETA 12.9 min
+14:00:00 | INFO    |   calibration cached: ('EPSF', '5', 'Calibration source file: epsf_5_20260507.fits')
+14:00:00 | INFO    |   calibration cached: ('WCS-WAVE', '5', 'Calibration source file: spectral_wcs_5_v3.0.fits')
+14:00:19 | INFO    |   175/801 images (0 failed), 3.6 min, ETA 12.9 min
+14:01:26 | INFO    |   calibration cached: ('EPSF', '1', 'Calibration source file: epsf_1_20260507.fits')
+14:01:27 | INFO    |   calibration cached: ('WCS-WAVE', '1', 'Calibration source file: spectral_wcs_1_v2.2.fits')
+14:01:29 | INFO    |   200/801 images (0 failed), 4.8 min, ETA 14.3 min
+14:02:54 | INFO    |   calibration cached: ('EPSF', '4', 'Calibration source file: epsf_4_20260507.fits')
+14:02:54 | INFO    |   calibration cached: ('WCS-WAVE', '4', 'Calibration source file: spectral_wcs_4_v2.2.fits')
+14:02:56 | INFO    |   225/801 images (0 failed), 6.2 min, ETA 16.0 min
+14:03:31 | INFO    |   250/801 images (0 failed), 6.8 min, ETA 15.0 min
+14:03:48 | INFO    |   275/801 images (0 failed), 7.1 min, ETA 13.6 min
+14:03:58 | INFO    |   300/801 images (0 failed), 7.3 min, ETA 12.1 min
+14:04:36 | INFO    |   325/801 images (0 failed), 7.9 min, ETA 11.6 min
+14:04:51 | INFO    |   350/801 images (0 failed), 8.1 min, ETA 10.5 min
+14:05:28 | INFO    |   375/801 images (0 failed), 8.8 min, ETA 10.0 min
+14:05:44 | INFO    |   400/801 images (0 failed), 9.0 min, ETA 9.1 min
+14:06:21 | INFO    |   425/801 images (0 failed), 9.6 min, ETA 8.5 min
+14:07:09 | INFO    |   450/801 images (0 failed), 10.4 min, ETA 8.1 min
+14:07:55 | INFO    |   475/801 images (0 failed), 11.2 min, ETA 7.7 min
+14:08:39 | INFO    |   500/801 images (0 failed), 11.9 min, ETA 7.2 min
+14:09:04 | INFO    |   525/801 images (0 failed), 12.4 min, ETA 6.5 min
+14:09:32 | INFO    |   550/801 images (0 failed), 12.8 min, ETA 5.9 min
+14:10:10 | INFO    |   575/801 images (0 failed), 13.5 min, ETA 5.3 min
+14:10:22 | INFO    |   600/801 images (0 failed), 13.7 min, ETA 4.6 min
+14:12:38 | WARNING | image failed (will retry on next run): level2_2026W38_1A_0440_2D3_spx_l2b-v27-2026-261.fits: HTTPSConnectionPool(host='irsa.ipac.caltech.edu', port=443): Max retries exceeded with url: /ibe/data/spherex/qr3/level2/2026W38_1A/l2b-v27-2026-261/3/level2_2026W38_1A_0440_2D3_spx_l2b-v27-2026-261.fits (Caused by NameResolutionError("HTTPSConnection(host='irsa.ipac.caltech.edu', port=443): Failed to resolve 'irsa.ipac.caltech.edu' ([Errno 8] nodename nor servname provided, or not known)"))
+14:12:46 | WARNING | image failed (will retry on next run): level2_2026W38_1A_0310_4D3_spx_l2b-v27-2026-261.fits: HTTPSConnectionPool(host='irsa.ipac.caltech.edu', port=443): Max retries exceeded with url: /ibe/data/spherex/qr3/level2/2026W38_1A/l2b-v27-2026-261/3/level2_2026W38_1A_0310_4D3_spx_l2b-v27-2026-261.fits (Caused by NameResolutionError("HTTPSConnection(host='irsa.ipac.caltech.edu', port=443): Failed to resolve 'irsa.ipac.caltech.edu' ([Errno 8] nodename nor servname provided, or not known)"))
+14:12:53 | WARNING | image failed (will retry on next run): level2_2026W38_1A_0631_4D3_spx_l2b-v27-2026-261.fits: HTTPSConnectionPool(host='irsa.ipac.caltech.edu', port=443): Max retries exceeded with url: /ibe/data/spherex/qr3/level2/2026W38_1A/l2b-v27-2026-261/3/level2_2026W38_1A_0631_4D3_spx_l2b-v27-2026-261.fits (Caused by NameResolutionError("HTTPSConnection(host='irsa.ipac.caltech.edu', port=443): Failed to resolve 'irsa.ipac.caltech.edu' ([Errno 8] nodename nor servname provided, or not known)"))
+14:13:04 | WARNING | image failed (will retry on next run): level2_2026W38_1A_0631_3D3_spx_l2b-v27-2026-261.fits: HTTPSConnectionPool(host='irsa.ipac.caltech.edu', port=443): Max retries exceeded with url: /ibe/data/spherex/qr3/level2/2026W38_1A/l2b-v27-2026-261/3/level2_2026W38_1A_0631_3D3_spx_l2b-v27-2026-261.fits (Caused by NameResolutionError("HTTPSConnection(host='irsa.ipac.caltech.edu', port=443): Failed to resolve 'irsa.ipac.caltech.edu' ([Errno 8] nodename nor servname provided, or not known)"))
+14:13:10 | WARNING | image failed (will retry on next run): level2_2026W38_1A_0619_2D3_spx_l2b-v27-2026-261.fits: HTTPSConnectionPool(host='irsa.ipac.caltech.edu', port=443): Max retries exceeded with url: /ibe/data/spherex/qr3/level2/2026W38_1A/l2b-v27-2026-261/3/level2_2026W38_1A_0619_2D3_spx_l2b-v27-2026-261.fits (Caused by NameResolutionError("HTTPSConnection(host='irsa.ipac.caltech.edu', port=443): Failed to resolve 'irsa.ipac.caltech.edu' ([Errno 8] nodename nor servname provided, or not known)"))
+14:13:16 | WARNING | image failed (will retry on next run): level2_2026W38_1A_0661_4D2_spx_l2b-v27-2026-261.fits: HTTPSConnectionPool(host='irsa.ipac.caltech.edu', port=443): Max retries exceeded with url: /ibe/data/spherex/qr3/level2/2026W38_1A/l2b-v27-2026-261/2/level2_2026W38_1A_0661_4D2_spx_l2b-v27-2026-261.fits (Caused by NameResolutionError("HTTPSConnection(host='irsa.ipac.caltech.edu', port=443): Failed to resolve 'irsa.ipac.caltech.edu' ([Errno 8] nodename nor servname provided, or not known)"))
+14:13:41 | WARNING | image failed (will retry on next run): level2_2026W38_1A_0677_1D3_spx_l2b-v27-2026-261.fits: HTTPSConnectionPool(host='irsa.ipac.caltech.edu', port=443): Max retries exceeded with url: /ibe/data/spherex/qr3/level2/2026W38_1A/l2b-v27-2026-261/3/level2_2026W38_1A_0677_1D3_spx_l2b-v27-2026-261.fits (Caused by NameResolutionError("HTTPSConnection(host='irsa.ipac.caltech.edu', port=443): Failed to resolve 'irsa.ipac.caltech.edu' ([Errno 8] nodename nor servname provided, or not known)"))
+14:13:48 | INFO    |   625/801 images (7 failed), 17.1 min, ETA 4.8 min
+14:16:58 | INFO    |   650/801 images (7 failed), 20.3 min, ETA 4.7 min
+14:17:27 | WARNING | image failed (will retry on next run): level2_2026W38_1A_0677_2D3_spx_l2b-v27-2026-261.fits: HTTPSConnectionPool(host='irsa.ipac.caltech.edu', port=443): Read timed out. (read timeout=120)
+14:17:28 | WARNING | image failed (will retry on next run): level2_2026W38_1A_0677_3D3_spx_l2b-v27-2026-261.fits: HTTPSConnectionPool(host='irsa.ipac.caltech.edu', port=443): Read timed out.
+14:17:42 | INFO    |   675/801 images (9 failed), 21.0 min, ETA 3.9 min
+14:18:22 | INFO    |   700/801 images (9 failed), 21.7 min, ETA 3.1 min
+14:18:58 | INFO    |   725/801 images (9 failed), 22.3 min, ETA 2.3 min
+14:19:39 | INFO    |   750/801 images (9 failed), 22.9 min, ETA 1.6 min
+14:20:23 | INFO    |   775/801 images (9 failed), 23.7 min, ETA 0.8 min
+14:23:29 | INFO    |   800/801 images (9 failed), 26.8 min, ETA 0.0 min
+14:23:33 | INFO    |   801/801 images (9 failed), 26.9 min, ETA 0.0 min
+14:24:03 | INFO    | 93 stars selected (beams); G = 9.7..15.0
+14:24:04 | INFO    | 801 images, 792 already done, 9 to process with 9 workers
+14:24:16 | INFO    |   calibration cached: ('EPSF', '3', '')
+14:24:16 | INFO    |   calibration cached: ('WCS-WAVE', '3', 'Calibration source file: spectral_wcs_3_v2.2.fits')
+14:24:36 | INFO    |   calibration cached: ('EPSF', '2', 'Calibration source file: epsf_2_20260507.fits')
+14:24:36 | INFO    |   calibration cached: ('WCS-WAVE', '2', 'Calibration source file: spectral_wcs_2_v2.2.fits')
+14:24:36 | INFO    |   9/9 images (0 failed), 0.5 min, ETA 0.0 min
+14:24:37 | INFO    | Wrote 93 star CSVs to /Users/emilyaleman/Desktop/Signal_Wow_updated/spherex_spectra (index: _index.csv); median points used per star = 299, median S/N per point = 50.0
+14:25:55 | INFO    | 93 stars selected (beams); G = 9.7..15.0
+14:25:57 | INFO    | 801 images, 801 already done, 0 to process with 16 workers
+14:25:57 | INFO    | Wrote 93 star CSVs to /Users/emilyaleman/Desktop/Signal_Wow_updated/spherex_spectra (index: _index.csv); median points used per star = 298, median S/N per point = 50.0

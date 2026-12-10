@@ -20,6 +20,55 @@ any dense, cold cloud associated with the Wow! position. See `wow_output/figures
 Gaia's A0 sits slightly above the dust map's total, which caps what any star can have.
 GSP-Phot is known to overestimate extinction at low reddening, so trust the dust map more here.
 
+## SPHEREx spectra of the Wow! beam stars (`spherex_spectra/`)
+
+`spherex_extract.py` builds one spectrum per star from SPHEREx Level 2 spectral images
+(IRSA, DR1 + QR3). It has been run for the **93 Gaia stars inside the two Big Ear beams**
+(8′ × 40′ around each Wow! position, G = 9.7–15.0).
+
+- **One CSV per star:** `spherex_spectra/<gaia_source_id>.csv`. Each row is one SPHEREx image,
+  with `wavelength_um, flux, flux_err` (flux in µJy), `bandwidth_um` and `use` (0 = rejected),
+  plus diagnostics (detector, obs_id, release, mjd, pixel position, chi2_red, neighbours fitted).
+  `spherex_spectra/_index.csv` summarises all stars.
+- **Coverage:** 801 images, typically ~300 usable points per star from 0.75 to 5.0 µm,
+  with a median S/N of ~50 per point.
+
+**How it works.** For each star and each image, only an 11×11-pixel stamp is read from IRSA,
+using HTTP byte ranges (up to 100 per request), from the IMAGE, FLAGS and VARIANCE layers.
+FLAGS is RICE-compressed, so each row is decompressed. The per-detector ePSF tables are
+downloaded once. The star is moved to the image epoch with its Gaia proper motion. The
+official ePSF of the nearest PSF zone is then fitted, together with any Gaia neighbours
+(G < 19, up to 4 mag fainter than the target) and a constant background, weighted by the
+variance, with bad pixels masked. Flux = amplitude × pixel solid angle. Points whose core
+pixels are flagged (mostly saturation) or whose fit failed are marked `use=0`.
+
+This is ~1000× less data than downloading the full images, which matters at a slow
+connection: the 93 stars took ~27 minutes. The DR1 all-sky cube was not used because IRSA
+states it is for visualisation only.
+
+**Checks**
+- Pixel values and flags read this way are identical to IRSA's own cutouts of the same image.
+- Fitting with a free centre gives PSF centring offsets of ≤ 0.05 px.
+- Repeat epochs agree to ~1–2%.
+- **Flux calibration against 2MASS:** SPHEREx/2MASS = 0.993 at J (1.235 µm, 76 stars) and
+  1.004 at Ks (2.16 µm, 77 stars), with 2–3% scatter.
+
+**Ice result (pipeline stage 4, `wow_output/tables/ice_results.csv`).** No star shows ice
+absorption above 3σ in any band (0 of 83 / 91 / 87 usable stars for H₂O / CO₂ / CO).
+Median per-star 3σ noise limits: τ(H₂O) < 0.023, τ(CO₂) < 0.042, τ(CO) < 0.066.
+
+**Caveat: stellar photospheres set the real floor.** The τ values are offset from zero
+(median τ(H₂O) = −0.024, τ(CO₂) = −0.050), because real stellar continua are not power laws.
+The star's own CO band (≥ 4.29 µm) falls in the CO₂ ice window. Treating that offset as the
+ice-free zero point, which is reasonable here given A_V ≈ 0.3, no star exceeds it by more than
+3× the star-to-star scatter in H₂O (τ < ~0.05). In CO₂ and CO a few stars exceed it by up to
+~0.14, which is most likely stellar features, not ice. Translated with the Taurus relation,
+τ(H₂O) < 0.05 means there is no cloud with A_V ≳ 4 mag in front of any of these stars.
+This is consistent with the dust map.
+
+To extract more stars: `python spherex_extract.py --select radius --radius-arcmin 30`, or
+`--select all` for all 9,675 targets (many hours). Runs are resumable.
+
 ## What changed compared with the original
 
 1. **Ice targets are all good Gaia stars, not velocity-matched ones.** Ice absorbs light from
@@ -52,13 +101,12 @@ GSP-Phot is known to overestimate extinction at low reddening, so trust the dust
 
 ## Still not done (needed before real ice measurements)
 
-- **SPHEREx data retrieval.** The script still expects one `<source_id>.csv`
-  (`wavelength_um, flux, flux_err`) per star in `--spherex-dir`. Those spectra have to be
-  built from IRSA SPHEREx products, by forced photometry on the spectral images or from a
-  released SPHEREx catalog, for the stars in `ice_targets.csv`.
+- **SPHEREx spectra for the other ~9,580 stars.** Only the 93 beam stars have been
+  extracted so far (see above).
 - **Stellar-template continuum.** The baseline under each band is still a smooth power law.
-  The cool-star flags avoid the worst cases, but a curved stellar continuum can still
-  imitate weak H₂O ice (about 2% false 3σ rate in the test above).
+  On the real spectra this leaves systematic offsets of a few hundredths in τ (see the caveat
+  above), and stellar CO contaminates the CO₂ and CO windows. Fitting stellar model spectra
+  (or empirical templates by Teff) would remove this.
 - **HI cube.** Stage 2 needs an HI4PI or GALFA-HI cube (`--hi-cube`) to compare with the
   −74 km/s gas.
 - The ice thresholds and τ–A_V relation are Taurus values; other clouds differ by 1–2 mag.
@@ -70,7 +118,13 @@ GSP-Phot is known to overestimate extinction at low reddening, so trust the dust
 ```bash
 python wow_gas_pipeline.py                     # Gaia DR3 + dust map; outputs in wow_output/
 python wow_gas_pipeline.py --demo --outdir demo_out   # synthetic data, no network
-python wow_gas_pipeline.py --hi-cube cube.fits --spherex-dir spherex_spectra/
+python spherex_extract.py                      # SPHEREx spectra for the beam stars
+python wow_gas_pipeline.py --spherex-dir spherex_spectra   # ice measurement (stage 4)
+python wow_gas_pipeline.py --hi-cube cube.fits --spherex-dir spherex_spectra
 ```
 
-Requires: numpy, pandas, scipy, matplotlib, astropy, astroquery.
+`wow_output/cache/spherex_extract/` holds the extraction checkpoint (every measurement,
+the image list and the Gaia neighbours). Rerunning `spherex_extract.py` then rebuilds the
+CSVs without downloading again.
+
+Requires: numpy, pandas, scipy, matplotlib, astropy (>= 6), astroquery, requests.
