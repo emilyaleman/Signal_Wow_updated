@@ -8,7 +8,11 @@
       "status": "skipped",
       "attempts": 1
     },
-    "3. SPHEREx ice absorption": {
+    "3. Dust: ice feasibility": {
+      "status": "ok",
+      "attempts": 1
+    },
+    "4. SPHEREx ice absorption": {
       "status": "skipped",
       "attempts": 1
     }
@@ -17,12 +21,14 @@
     "gaia": {
       "table": "gaiadr3.gaia_source",
       "n_total": 20826,
-      "n_good": 12519,
+      "n_good": 11382,
+      "ruwe_cut_applied": true,
+      "n_ice_targets": 9675,
       "candidates": {
-        "n_candidates": 612,
+        "n_candidates": 548,
         "tol_used": 15.0,
-        "n_with_good_distance": 577,
-        "median_dist_pc": 1967.6775506911358,
+        "n_with_good_distance": 518,
+        "median_dist_pc": 2201.8022746654938,
         "min_dist_pc": 62.65497203773669,
         "max_dist_pc": 11306.65053210986
       },
@@ -30,52 +36,93 @@
         {
           "field": "RA19h25m26s",
           "radius_deg": 1.0,
-          "n": 2250,
-          "mean": 5.111968207367261,
-          "median": 3.88771257913341,
-          "std": 46.80647438722609,
-          "observed": 117,
-          "expected": 142.2131854870252,
-          "p_excess": 0.9865222093123871
+          "n": 2042,
+          "mean": 6.231442877435687,
+          "median": 5.469871092973159,
+          "std": 47.50706906554145,
+          "observed": 105,
+          "expected": 127.33506672025477,
+          "p_excess": 0.9809537649469972
         },
         {
           "field": "RA19h25m26s",
           "radius_deg": 2.0,
-          "n": 9085,
-          "mean": 5.476795534054863,
-          "median": 4.371012146863578,
-          "std": 47.54504511282444,
-          "observed": 514,
-          "expected": 582.1200076884492,
-          "p_excess": 0.9981093937133111
+          "n": 8274,
+          "mean": 6.146753107543024,
+          "median": 5.153517226085876,
+          "std": 48.56836842247949,
+          "observed": 458,
+          "expected": 536.569299690868,
+          "p_excess": 0.9997634317099899
         },
         {
           "field": "RA19h28m18s",
           "radius_deg": 1.0,
-          "n": 2064,
-          "mean": 5.915150501833387,
-          "median": 4.000366552929695,
-          "std": 46.16260971942526,
-          "observed": 100,
-          "expected": 123.72030271033103,
-          "p_excess": 0.9874391587520829
+          "n": 1876,
+          "mean": 6.800428178489495,
+          "median": 5.209171673590044,
+          "std": 47.0112443941882,
+          "observed": 91,
+          "expected": 112.60023646392796,
+          "p_excess": 0.983855095998501
         },
         {
           "field": "RA19h28m18s",
           "radius_deg": 2.0,
-          "n": 8526,
-          "mean": 4.80736717849989,
-          "median": 3.802944274266975,
-          "std": 46.786023174035165,
-          "observed": 466,
-          "expected": 544.2430961643286,
-          "p_excess": 0.9997245783506978
+          "n": 7741,
+          "mean": 5.393098197429921,
+          "median": 4.2748633565664536,
+          "std": 47.65658254512052,
+          "observed": 417,
+          "expected": 499.3291533287995,
+          "p_excess": 0.9999303269971279
         }
       ]
+    },
+    "dust": {
+      "gaia_A0": {
+        "n_targets": 9675,
+        "n_with_A0": 7127,
+        "A0_p16": 0.17951599895954132,
+        "A0_p50": 0.3817000091075897,
+        "A0_p84": 0.7653519940376282,
+        "A0_p95": 1.0522400021553038,
+        "A0_p99": 1.8305439805984463,
+        "A0_max": 3.19320011138916,
+        "n_A0_above_H2O_threshold": 0,
+        "n_A0_above_CO2_threshold": 0,
+        "n_A0_above_CO_threshold": 0,
+        "predicted_tau_H2O_median": 0.0,
+        "predicted_tau_H2O_max": 0.0
+      },
+      "sfd": [
+        {
+          "field": "RA19h25m26s",
+          "l": 11.656988062619572,
+          "b": -18.8992334608076,
+          "cutout_deg": 4.0,
+          "ebv_SandF_centre": 0.0824,
+          "ebv_SandF_mean": 0.0828,
+          "ebv_SandF_max": 0.0902,
+          "AV_centre": 0.25544,
+          "AV_max": 0.27962000000000004
+        },
+        {
+          "field": "RA19h28m18s",
+          "l": 11.90364717241034,
+          "b": -19.49408742419259,
+          "cutout_deg": 4.0,
+          "ebv_SandF_centre": 0.0872,
+          "ebv_SandF_mean": 0.0869,
+          "ebv_SandF_max": 0.094,
+          "AV_centre": 0.27032,
+          "AV_max": 0.2914
+        }
+      ],
+      "AV_ceiling_dust_map": 0.2914,
+      "ice_feasible": false,
+      "verdict": "Extinction is far below the H2O-ice threshold (A_V ~ 3.2 mag): median Gaia A0 = 0.38 mag; dust-map A_V <= 0.29 mag over the whole field. Expect ice UPPER LIMITS, not an ice map."
     }
   },
-  "self_corrections": [
-    "DR3 RUWE join failed (Error 500:); querying without RUWE",
-    "no 'ruwe' column: RUWE cut skipped"
-  ]
+  "self_corrections": []
 }

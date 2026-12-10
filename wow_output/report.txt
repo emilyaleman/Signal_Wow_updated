@@ -7,13 +7,16 @@ Target velocity: -74.0 km/s (LSR); demo mode: False
 Stage status:
   1. Gaia: query + velocity analysis: ok
   2. HI gas map: skipped
-  3. SPHEREx ice absorption: skipped
+  3. Dust: ice feasibility: ok
+  4. SPHEREx ice absorption: skipped
+
+Ice feasibility (dust):
+  Extinction is far below the H2O-ice threshold (A_V ~ 3.2 mag): median Gaia A0 = 0.38 mag; dust-map A_V <= 0.29 mag over the whole field. Expect ice UPPER LIMITS, not an ice map.
 
 Self-corrections applied:
-  - DR3 RUWE join failed (Error 500:); querying without RUWE
-  - no 'ruwe' column: RUWE cut skipped
+  none
 
 Outputs:
-  figures: /Users/emilyaleman/Desktop/Signal_Wow!/wow_output/figures
-  tables:  /Users/emilyaleman/Desktop/Signal_Wow!/wow_output/tables
-  log:     /Users/emilyaleman/Desktop/Signal_Wow!/wow_output/pipeline.log
+  figures: /Users/emilyaleman/Desktop/Signal_Wow_updated/wow_output/figures
+  tables:  /Users/emilyaleman/Desktop/Signal_Wow_updated/wow_output/tables
+  log:     /Users/emilyaleman/Desktop/Signal_Wow_updated/wow_output/pipeline.log

@@ -8,8 +8,18 @@ Self-correcting pipeline for the Wow! Signal field:
                    candidate stars near the Wow! velocity, statistics, plots.
   Stage 2  HI    : read a local HI4PI / GALFA-HI cube, map gas at the Wow! velocity,
                    extract spectra at the two candidate fields, compare with stars.
-  Stage 3  Ices  : read per-star SPHEREx spectra (CSV), measure H2O / CO2 / CO ice
+  Stage 3  Dust  : ice feasibility check. Uses Gaia GSP-Phot extinction (A0) for every
+                   star, plus the SFD dust map at the two fields, and compares them with
+                   the extinction thresholds above which ices form.
+  Stage 4  Ices  : read per-star SPHEREx spectra (CSV), measure H2O / CO2 / CO ice
                    absorption bands, make maps and statistics.
+
+Ice targets are ALL good-quality Gaia stars in the field, whatever their own velocity.
+Ice absorbs light from material in FRONT of a star, so the star's radial velocity says
+nothing about the ice, and SPHEREx (R ~ 40-130) cannot resolve a gas velocity anyway.
+The velocity selection at -74 km/s is kept only for the Gaia and HI comparisons.
+Gaia supplies, per target: position, distance, extinction A0 and effective temperature.
+Teff marks cool stars whose own photospheric CO / H2O bands would imitate ice.
 
 Every stage is wrapped in retry / fallback logic:
   * transient errors (HTTP 429/503, timeouts)  -> exponential back-off, retry
@@ -27,6 +37,8 @@ From a notebook:   from wow_gas_pipeline import main;  main(["--demo", "--outdir
 
 SPHEREx spectra format (one CSV per star, named <source_id>.csv):
   wavelength_um, flux, flux_err        (flux_err optional)
+The list of stars to extract is written to tables/ice_targets.csv (source_id, ra, dec, ...).
+This script does NOT download SPHEREx data: build the CSVs from IRSA SPHEREx products first.
 """
 from __future__ import annotations
 
@@ -86,14 +98,22 @@ RELEASES = {
                  tables=("gaiadr4.gaia_source", "gaiadr3.gaia_source")),
 }
 
-# All results (figures, tables, cache, log, report) go here unless you choose another folder.
-# Change this one line if you ever move the project.
-DEFAULT_OUTDIR = "/Users/emilyaleman/Desktop/Signal_Wow!/wow_output"
+# All results (figures, tables, cache, log, report) go to "wow_output" next to this script,
+# so the project works wherever it is moved. Use --outdir to choose another folder.
+try:
+    _HERE = Path(__file__).resolve().parent
+except NameError:                                    # code pasted into a notebook cell
+    _HERE = Path.cwd()
+DEFAULT_OUTDIR = str(_HERE / "wow_output")
 
+# Gaia DR3 keeps ruwe and the GSP-Phot astrophysical parameters directly in gaia_source.
+# The *_gspphot columns are optional: if a release lacks them they are dropped, not fatal.
 DESIRED_COLS = ["source_id", "ra", "dec", "parallax", "parallax_error", "pmra", "pmdec",
-                "radial_velocity", "radial_velocity_error", "phot_g_mean_mag", "ruwe"]
+                "radial_velocity", "radial_velocity_error", "phot_g_mean_mag", "ruwe",
+                "azero_gspphot", "ag_gspphot", "teff_gspphot", "distance_gspphot"]
 REQUIRED_COLS = ["source_id", "ra", "dec", "parallax", "parallax_error",
                  "radial_velocity", "radial_velocity_error"]
+CACHE_VERSION = "v2"                                 # bump when DESIRED_COLS changes
 
 # Illustrative ice windows (microns). Check against the ice literature before publishing.
 ICE_BANDS = {
@@ -101,6 +121,17 @@ ICE_BANDS = {
     "CO2": dict(core=(4.22, 4.32), cont=((3.95, 4.15), (4.40, 4.55))),
     "CO":  dict(core=(4.63, 4.71), cont=((4.50, 4.58), (4.78, 4.95))),
 }
+
+# Extinction thresholds (A_V, mag) below which each ice is not expected. These are Taurus
+# values (Whittet et al. 2001, 2007); other clouds differ by ~1-2 mag, so treat them as a guide.
+ICE_AV_THRESHOLD = {"H2O": 3.2, "CO2": 4.3, "CO": 6.7}
+TAU_H2O_PER_AV = 0.072        # tau(3.0 um) ~ 0.072 (A_V - 3.2), Taurus (Whittet et al. 2001)
+
+# Below these Teff the star's OWN photospheric bands fall in the ice windows: the CO
+# fundamental (4.6-4.7 um) in cool K/M giants, and water vapour (~2.7-3.2 um) in M stars.
+# Ice in those bands is then not measurable with a smooth continuum, so it is flagged.
+# The cut-offs are a judgment call; a stellar-template continuum would remove the need.
+TEFF_MIN_FOR_BAND = {"H2O": 3800.0, "CO2": 0.0, "CO": 4500.0}
 
 
 @dataclass
@@ -124,6 +155,8 @@ class Config:
     rv_err_max: float = 5.0
     plx_snr_min: float = 5.0
     hi_beam_arcmin: float = 10.0
+    dust_map: bool = True                    # query the SFD dust map (IRSA) in the dust stage
+    demo_max_spectra: int = 300              # demo only: how many synthetic SPHEREx spectra
 
     @property
     def cache(self) -> Path:
@@ -331,10 +364,10 @@ class ArchiveBackend:
         meta = self.Gaia.load_table(table)
         if meta is None:
             raise SchemaError(f"table {table} not found")
-        names = [c.name for c in meta.columns]
-        if table == "gaiadr3.gaia_source" and "ruwe" not in names:
-            names.append("ruwe")        # DR3 keeps RUWE in a separate table, joined in cone()
-        return names
+        # ruwe is a column of gaiadr3.gaia_source itself. (The old code joined a separate
+        # "gaiadr3.ruwe" table, which does not exist: the join failed with HTTP 500 and the
+        # RUWE quality cut was silently skipped.)
+        return [c.name for c in meta.columns]
 
     def _run(self, adql: str) -> pd.DataFrame:
         log.info(f"  ADQL: {adql}")
@@ -343,18 +376,6 @@ class ArchiveBackend:
     def cone(self, table, cols, ra, dec, radius, require_rv=True) -> pd.DataFrame:
         circle = f"CIRCLE('ICRS', {ra:.6f}, {dec:.6f}, {radius:.4f})"
         rv = " AND g.radial_velocity IS NOT NULL" if require_rv else ""
-        if table == "gaiadr3.gaia_source" and "ruwe" in cols:
-            sel = ", ".join("r.ruwe" if c == "ruwe" else f"g.{c}" for c in cols)
-            try:
-                return self._run(
-                    f"SELECT {sel} FROM gaiadr3.gaia_source AS g "
-                    f"LEFT JOIN gaiadr3.ruwe AS r ON g.source_id = r.source_id "
-                    f"WHERE 1=CONTAINS(POINT('ICRS', g.ra, g.dec), {circle}){rv}")
-            except Exception as exc:                   # noqa: BLE001
-                if classify(exc) in ("transient", "auth"):
-                    raise                              # let the retry layer handle those
-                note(f"DR3 RUWE join failed ({brief(exc, 100)}); querying without RUWE")
-                cols = [c for c in cols if c != "ruwe"]
         sel = ", ".join(f"g.{c}" for c in cols)
         return self._run(f"SELECT {sel} FROM {table} AS g "
                          f"WHERE 1=CONTAINS(POINT('ICRS', g.ra, g.dec), {circle}){rv}")
@@ -407,14 +428,22 @@ class DemoBackend:
             "radial_velocity": v + rng.normal(0, 2, m),
             "radial_velocity_error": rng.uniform(0.5, 6, m),
             "phot_g_mean_mag": rng.uniform(10, 14.5, m),
+            # diffuse high-latitude dust, like the real field (A0 ~ 0.3 mag)
+            "azero_gspphot": rng.gamma(2.0, 0.17, m),
+            "teff_gspphot": rng.normal(5300, 700, m),
+            "distance_gspphot": dist_pc * rng.normal(1, 0.1, m),
         })
+        df["ag_gspphot"] = 0.83 * df["azero_gspphot"]
         return df[[c for c in cols if c in df.columns]]
 
 
 def fetch_gaia(backend, cfg: Config, radius: float, center: SkyCoord):
     """Query with caching, table fallback (DR4 -> DR3), optional-column dropping, back-off."""
+    def cache_path(tab):
+        return cfg.cache / f"gaia_{tab.replace('.', '_')}_r{radius:.2f}_{CACHE_VERSION}.csv"
+
     for tab in cfg.gaia_tables:
-        cache = cfg.cache / f"gaia_{tab.replace('.', '_')}_r{radius:.2f}.csv"
+        cache = cache_path(tab)
         if cache.exists() and not cfg.refresh:
             log.info(f"Using cached Gaia result: {cache}")
             return pd.read_csv(cache, dtype={"source_id": "int64"}), tab
@@ -444,7 +473,7 @@ def fetch_gaia(backend, cfg: Config, radius: float, center: SkyCoord):
             raise exc
 
     df, tab = with_retries(attempt, cfg, "Gaia query", on_schema, on_auth=lambda e: backend.reset_auth())
-    cache = cfg.cache / f"gaia_{tab.replace('.', '_')}_r{radius:.2f}.csv"
+    cache = cache_path(tab)
     df.to_csv(cache, index=False)
     log.info(f"Gaia query OK: {len(df)} rows from {tab} (cached to {cache})")
     return df, tab
@@ -562,12 +591,24 @@ def stage_gaia(cfg: Config, attempt: int, results: dict):
     except Exception as exc:                           # noqa: BLE001
         log.warning(f"FITS export skipped: {exc}")
 
+    # Ice targets: every good star near either field, WHATEVER its own velocity. Ice absorbs
+    # in front of the star, so the star's radial velocity is irrelevant to the ice.
+    # (These are still stars with a Gaia RV, i.e. bright, G <~ 15: good SPHEREx S/N.)
+    targets = good[good[sepcols].min(axis=1) <= max(radii)].copy()
+    tcols = [c for c in ["source_id", "ra", "dec", "l", "b", "phot_g_mean_mag", "v_lsr", "dist_pc",
+                         "distance_gspphot", "azero_gspphot", "ag_gspphot", "teff_gspphot", *sepcols]
+             if c in targets.columns]
+    targets[tcols].to_csv(cfg.tables / "ice_targets.csv", index=False)
+    log.info(f"Ice targets (any velocity, within {max(radii):.1f} deg of a field): {len(targets)} stars "
+             f"-> {cfg.tables / 'ice_targets.csv'}")
+
     plot_gaia_hist(good, stats, cfg, radii, tol)
     plot_gaia_sky(good, cands, cfg, radii)
     plot_gaia_distance(good, cands, cfg)
     results["stats"]["gaia"] = dict(table=table, n_total=len(df), n_good=len(good),
+                                    ruwe_cut_applied=have_ruwe, n_ice_targets=len(targets),
                                     candidates=cand_summary, field_stats=stats.to_dict("records"))
-    return dict(good=good, cands=cands, radii=radii, tol=tol)
+    return dict(good=good, cands=cands, targets=targets, radii=radii, tol=tol)
 
 
 @safe_plot
@@ -867,7 +908,146 @@ def plot_hi_map(cube, cfg, vt, tol, gaia):
 
 
 # --------------------------------------------------------------------------------------
-# Stage 3: SPHEREx ice absorption
+# Stage 3: dust extinction -> is ice expected at all?
+# --------------------------------------------------------------------------------------
+def query_sfd(cfg: Config, half_deg: float) -> pd.DataFrame:
+    """SFD dust map (IRSA) at each field and over a cut-out around it.
+
+    The dust map integrates the WHOLE Galaxy along the line of sight, so its A_V is an upper
+    bound on the extinction toward any star there (apart from clouds smaller than its ~6').
+    A_V = 3.1 E(B-V), using the Schlafly & Finkbeiner (2011) recalibrated E(B-V) ("SandF").
+    """
+    from astroquery.ipac.irsa.irsa_dust import IrsaDust
+    size = max(2.0, min(37.5, 2 * half_deg))           # IRSA accepts 2..37.5 deg
+    rows = []
+    for name, fc in FIELDS.items():
+        t = with_retries(lambda fc=fc: IrsaDust.get_query_table(fc, radius=size * u.deg, section="ebv"),
+                         cfg, f"SFD dust map {name}")
+        g = fc.galactic
+        rows.append(dict(field=name, l=g.l.deg, b=g.b.deg, cutout_deg=size,
+                         ebv_SandF_centre=float(t["ext SandF ref"][0]),
+                         ebv_SandF_mean=float(t["ext SandF mean"][0]),
+                         ebv_SandF_max=float(t["ext SandF max"][0]),
+                         AV_centre=3.1 * float(t["ext SandF ref"][0]),
+                         AV_max=3.1 * float(t["ext SandF max"][0])))
+    return pd.DataFrame(rows)
+
+
+def stage_dust(cfg: Config, attempt: int, results: dict, gaia):
+    if gaia is None or not len(gaia.get("targets", [])):
+        log.warning("No Gaia targets: dust / ice-feasibility stage skipped.")
+        return None
+    t = gaia["targets"]
+    if "azero_gspphot" not in t.columns:
+        note("Gaia table has no azero_gspphot: per-star extinction unavailable, using the dust map only")
+        a = pd.Series(dtype=float)
+    else:
+        a = t["azero_gspphot"].dropna()              # A0 = extinction at 541.4 nm, ~ A_V
+
+    gaia_ext = dict(n_targets=len(t), n_with_A0=int(a.size))
+    if a.size:
+        p = np.percentile(a, [16, 50, 84, 95, 99])
+        gaia_ext.update({f"A0_p{q}": float(v) for q, v in zip((16, 50, 84, 95, 99), p)})
+        gaia_ext["A0_max"] = float(a.max())
+        for band, thr in ICE_AV_THRESHOLD.items():
+            gaia_ext[f"n_A0_above_{band}_threshold"] = int((a > thr).sum())
+        tau = TAU_H2O_PER_AV * np.clip(a.values - ICE_AV_THRESHOLD["H2O"], 0, None)
+        gaia_ext["predicted_tau_H2O_median"] = float(np.median(tau))
+        gaia_ext["predicted_tau_H2O_max"] = float(tau.max())
+
+    # Extinction vs distance: where along the line of sight does the dust sit?
+    dcol = "distance_gspphot" if "distance_gspphot" in t.columns else "dist_pc"
+    dist_rows = []
+    if a.size:
+        d = t.dropna(subset=["azero_gspphot", dcol])
+        edges = [0, 500, 1000, 2000, 4000, np.inf]
+        for lo, hi in zip(edges[:-1], edges[1:]):
+            s = d.loc[(d[dcol] >= lo) & (d[dcol] < hi), "azero_gspphot"]
+            dist_rows.append(dict(dist_lo_pc=lo, dist_hi_pc=hi, n=len(s),
+                                  A0_median=float(s.median()) if len(s) else np.nan,
+                                  A0_p84=float(s.quantile(0.84)) if len(s) else np.nan))
+    dist_tab = pd.DataFrame(dist_rows)
+
+    sfd = None
+    if cfg.dust_map and not cfg.demo:
+        try:
+            sfd = query_sfd(cfg, max(cfg.radii_deg))
+        except Exception as exc:                       # noqa: BLE001
+            note(f"SFD dust-map query failed ({brief(exc, 120)}); using Gaia A0 only")
+    av_ceiling = float(sfd["AV_max"].max()) if sfd is not None else np.nan
+
+    # Verdict. Gaia GSP-Phot A0 has known outliers (it can trade Teff against extinction), so
+    # stars above threshold only count if the dust map allows that much dust in the field.
+    thr = ICE_AV_THRESHOLD["H2O"]
+    n_hi = gaia_ext.get("n_A0_above_H2O_threshold", 0)
+    map_allows = np.isnan(av_ceiling) or av_ceiling > thr
+    if n_hi >= cfg.min_candidates and map_allows:
+        verdict = (f"{n_hi} stars have A0 > {thr} mag: H2O ice is possible toward them. "
+                   "An ice map is worth attempting.")
+        feasible = True
+    else:
+        why = [f"median Gaia A0 = {gaia_ext.get('A0_p50', np.nan):.2f} mag"]
+        if not np.isnan(av_ceiling):
+            why.append(f"dust-map A_V <= {av_ceiling:.2f} mag over the whole field")
+        if n_hi and not map_allows:
+            why.append(f"the {n_hi} Gaia stars with A0 > {thr} are likely GSP-Phot outliers")
+        verdict = (f"Extinction is far below the H2O-ice threshold (A_V ~ {thr} mag): "
+                   + "; ".join(why) + ". Expect ice UPPER LIMITS, not an ice map.")
+        feasible = False
+    log.info("\nGaia GSP-Phot extinction of the ice targets:\n"
+             + "\n".join(f"  {k}: {v:.3g}" if isinstance(v, float) else f"  {k}: {v}"
+                         for k, v in gaia_ext.items()))
+    if len(dist_tab):
+        log.info("\nA0 vs distance:\n" + dist_tab.round(3).to_string(index=False))
+    if sfd is not None:
+        log.info("\nSFD dust map (A_V = 3.1 E(B-V)_SandF):\n" + sfd.round(3).to_string(index=False))
+    log.info(f"\nICE FEASIBILITY: {verdict}")
+
+    dist_tab.to_csv(cfg.tables / "extinction_vs_distance.csv", index=False)
+    if sfd is not None:
+        sfd.to_csv(cfg.tables / "sfd_dust_map.csv", index=False)
+    plot_dust(t, cfg, sfd, dcol)
+    results["stats"]["dust"] = dict(gaia_A0=gaia_ext, sfd=None if sfd is None else sfd.to_dict("records"),
+                                    AV_ceiling_dust_map=av_ceiling, ice_feasible=feasible, verdict=verdict)
+    return dict(feasible=feasible, verdict=verdict, av_ceiling=av_ceiling)
+
+
+@safe_plot
+def plot_dust(t, cfg, sfd, dcol):
+    if "azero_gspphot" not in t.columns:
+        return
+    d = t.dropna(subset=["azero_gspphot"])
+    fig, axes = plt.subplots(1, 2, figsize=(14, 5.5))
+    ax = axes[0]
+    sc = ax.scatter(d["ra"], d["dec"], c=d["azero_gspphot"], s=4, cmap="inferno_r",
+                    vmin=0, vmax=max(1.0, float(d["azero_gspphot"].quantile(0.99))))
+    fig.colorbar(sc, ax=ax, label="Gaia A0 (mag)")
+    for name, fc in FIELDS.items():
+        ax.plot(fc.ra.deg, fc.dec.deg, "*", ms=15, color="gold", mec="k")
+    ax.invert_xaxis()
+    ax.set_xlabel("RA (deg)")
+    ax.set_ylabel("Dec (deg)")
+    ax.set_title("Extinction toward each ice target (Gaia GSP-Phot)")
+
+    ax = axes[1]
+    dd = d.dropna(subset=[dcol])
+    ax.scatter(dd[dcol], dd["azero_gspphot"], s=2, c="0.5", label="Gaia stars")
+    for band, thr in ICE_AV_THRESHOLD.items():
+        ax.axhline(thr, ls="--", lw=1, color={"H2O": "C0", "CO2": "C2", "CO": "C3"}[band],
+                   label=f"{band} ice threshold ~{thr} mag")
+    if sfd is not None:
+        ax.axhline(sfd["AV_max"].max(), color="k", lw=1.5,
+                   label=f"dust-map A_V max in field ({sfd['AV_max'].max():.2f})")
+    ax.set_xscale("log")
+    ax.set_xlabel(f"distance (pc, {dcol})")
+    ax.set_ylabel("A0 (mag)")
+    ax.set_title("Extinction vs distance: is there enough dust for ice?")
+    ax.legend(fontsize=7, loc="upper left")
+    save_fig(fig, cfg.figs / "dust_extinction.png")
+
+
+# --------------------------------------------------------------------------------------
+# Stage 4: SPHEREx ice absorption
 # --------------------------------------------------------------------------------------
 def measure_band(wave, flux, err, band: dict) -> dict:
     nan = dict(tau=np.nan, tau_err=np.nan, sig=np.nan, ok=False)
@@ -880,14 +1060,28 @@ def measure_band(wave, flux, err, band: dict) -> dict:
         return nan
     # Continuum = straight line in log(flux) vs log(wavelength) (a local power law). A plain
     # linear fit in flux biases tau high across wide windows because stellar spectra are convex.
-    coef = np.polyfit(np.log(wave[cm]), np.log(flux[cm]), 1)
+    lw_c, lf_c = np.log(wave[cm]), np.log(flux[cm])
+    if err is not None and np.all(np.isfinite(err[cm])) and np.all(err[cm] > 0):
+        s_c = err[cm] / flux[cm]                       # fractional error = error in log(flux)
+        coef, cov = np.polyfit(lw_c, lf_c, 1, w=1 / s_c, cov="unscaled")
+        # If the continuum is not a clean power law (stellar features), the residuals exceed
+        # the errors: inflate the continuum uncertainty by the reduced chi^2 (never shrink it).
+        chi2r = np.sum(((lf_c - np.polyval(coef, lw_c)) / s_c) ** 2) / max(cm.sum() - 2, 1)
+        cov = cov * max(1.0, chi2r)
+        sig_pt = err[km] / np.clip(flux[km], 1e-12, None)
+    else:                                              # no errors: scatter of the continuum fit
+        coef, cov = np.polyfit(lw_c, lf_c, 1, cov=True)
+        sig_pt = np.full(km.sum(), np.std(lf_c - np.polyval(coef, lw_c)))
     fc = np.exp(np.polyval(coef, np.log(wave[km])))
     tau = -np.log(np.clip(flux[km] / fc, 1e-6, None))
-    if err is not None:
-        sig_pt = err[km] / np.clip(flux[km], 1e-12, None)
-    else:                                              # scatter of the continuum fit, fractional
-        sig_pt = np.full(km.sum(), np.std(np.log(flux[cm]) - np.polyval(coef, np.log(wave[cm]))))
-    tau_m, tau_e = float(np.mean(tau)), float(np.sqrt(np.sum(sig_pt ** 2)) / km.sum())
+    tau_m = float(np.mean(tau))
+    # Error of the mean tau = noise in the core points (independent) + error of the continuum
+    # level under the core (fully correlated across core points, so it does not average down).
+    # The old version used only the first term, which underestimates the error.
+    stat = np.sqrt(np.sum(sig_pt ** 2)) / km.sum()
+    jac = np.array([np.mean(np.log(wave[km])), 1.0])
+    cont = float(np.sqrt(max(jac @ cov @ jac, 0.0)))
+    tau_e = float(np.hypot(stat, cont))
     return dict(tau=tau_m, tau_err=tau_e, sig=tau_m / tau_e if tau_e > 0 else np.nan, ok=True)
 
 
@@ -901,12 +1095,17 @@ def read_spectrum(path: Path):
     return w[o], f[o], (e[o] if e is not None else None)
 
 
-def make_demo_spherex(cfg: Config, cands: pd.DataFrame) -> str:
+def make_demo_spherex(cfg: Config, targets: pd.DataFrame) -> str:
+    """Synthetic SPHEREx spectra: pure power laws, ~40% with injected ice.
+
+    Only tests that the code runs. Real stellar continua are not power laws, and the real
+    field has far too little dust for ice (see the dust stage).
+    """
     rng = np.random.default_rng(7)
     d = cfg.cache / "demo_spherex"
     d.mkdir(exist_ok=True)
     wave = np.linspace(0.75, 5.0, 102)
-    for k, sid in enumerate(cands["source_id"].values):
+    for k, sid in enumerate(targets["source_id"].values[:cfg.demo_max_spectra]):
         flux = 10 * (wave / 2.0) ** -2.0
         if k % 5 in (0, 1):                            # ~40% get injected ice
             tau = (0.30 * np.exp(-0.5 * ((wave - 3.05) / 0.22) ** 2)
@@ -919,20 +1118,31 @@ def make_demo_spherex(cfg: Config, cands: pd.DataFrame) -> str:
     return str(d)
 
 
-def stage_ice(cfg: Config, attempt: int, results: dict, gaia):
-    if gaia is None or not len(gaia["cands"]):
-        log.warning("No Gaia candidates available: ice stage skipped.")
+def band_usable(teff, band: str) -> bool:
+    """False if the star is cool enough for its own photospheric bands to imitate this ice."""
+    if teff is None or not np.isfinite(teff):
+        return True                                    # unknown Teff: measure, but see star_teff
+    return teff >= TEFF_MIN_FOR_BAND[band]
+
+
+def stage_ice(cfg: Config, attempt: int, results: dict, gaia, dust=None):
+    if gaia is None or not len(gaia.get("targets", [])):
+        log.warning("No Gaia ice targets available: ice stage skipped.")
         return None
-    cands = gaia["cands"]
-    sdir = cfg.spherex_dir or (make_demo_spherex(cfg, cands) if cfg.demo else None)
+    targets = gaia["targets"]
+    if dust is not None and not dust["feasible"]:
+        log.warning("Dust stage: ice is NOT expected in this field. Any SPHEREx measurements below "
+                    "should be read as upper limits; a few >3 sigma 'detections' are expected by chance.")
+    sdir = cfg.spherex_dir or (make_demo_spherex(cfg, targets) if cfg.demo else None)
     if not sdir or not Path(sdir).exists():
-        log.warning("No SPHEREx spectra folder (--spherex-dir). Build one CSV per candidate star "
-                    "(wavelength_um, flux, flux_err) from IRSA, named <source_id>.csv. Stage skipped.")
+        log.warning("No SPHEREx spectra folder (--spherex-dir). Build one CSV per star listed in "
+                    f"{cfg.tables / 'ice_targets.csv'} (wavelength_um, flux, flux_err) from IRSA "
+                    "SPHEREx products, named <source_id>.csv. Stage skipped.")
         return None
     rows, spectra = [], {}
     # NOTE: never use DataFrame.iterrows() here: it upcasts the row to float64 and silently
     # rounds 19-digit Gaia source_ids, so file names would no longer match.
-    for r in cands.to_dict("records"):
+    for r in targets.to_dict("records"):
         p = Path(sdir) / f"{int(r['source_id'])}.csv"
         if not p.exists():
             continue
@@ -941,25 +1151,38 @@ def stage_ice(cfg: Config, attempt: int, results: dict, gaia):
         except Exception as exc:                       # noqa: BLE001
             note(f"could not read {p.name}: {exc}")
             continue
-        row = dict(source_id=int(r["source_id"]), ra=r["ra"], dec=r["dec"], dist_pc=r["dist_pc"])
+        teff = r.get("teff_gspphot", np.nan)
+        row = dict(source_id=int(r["source_id"]), ra=r["ra"], dec=r["dec"], v_lsr=r.get("v_lsr", np.nan),
+                   dist_pc=r["dist_pc"], distance_gspphot=r.get("distance_gspphot", np.nan),
+                   A0=r.get("azero_gspphot", np.nan), teff=teff)
         for bname, band in ICE_BANDS.items():
             m = measure_band(w, f, e, band)
+            usable = band_usable(teff, bname)
             row.update({f"tau_{bname}": m["tau"], f"err_{bname}": m["tau_err"],
-                        f"sig_{bname}": m["sig"], f"det_{bname}": bool(m["ok"] and m["sig"] > 3)})
+                        f"sig_{bname}": m["sig"], f"usable_{bname}": usable,
+                        f"det_{bname}": bool(m["ok"] and usable and m["sig"] > 3),
+                        f"ul3_{bname}": 3 * m["tau_err"] if m["ok"] else np.nan})
         rows.append(row)
         spectra[row["source_id"]] = (w, f, e)
     if not rows:
-        log.warning("No spectra matched the candidate list: stage skipped.")
+        log.warning("No spectra matched the target list: stage skipped.")
         return None
     ice = pd.DataFrame(rows)
     ice.to_csv(cfg.tables / "ice_results.csv", index=False)
     summ = {}
     for b in ICE_BANDS:
+        use = ice[f"usable_{b}"] & ice[f"tau_{b}"].notna()
         d = ice[f"det_{b}"]
-        summ[b] = dict(n=len(ice), n_detected_3sigma=int(d.sum()), frac=float(d.mean()),
+        summ[b] = dict(n=len(ice), n_usable=int(use.sum()),
+                       n_flagged_cool_star=int((~ice[f"usable_{b}"]).sum()),
+                       n_detected_3sigma=int(d.sum()),
+                       frac=float(d.sum() / use.sum()) if use.any() else np.nan,
+                       expected_false_3sigma=float(use.sum() * norm.sf(3)),
                        median_tau_detected=float(ice.loc[d, f"tau_{b}"].median()) if d.any() else np.nan,
-                       median_3sigma_upper_limit=float((3 * ice[f"err_{b}"]).median()))
-    log.info("\nIce absorption statistics (detection = tau/error > 3):\n"
+                       median_3sigma_upper_limit=float(ice.loc[use, f"ul3_{b}"].median()) if use.any()
+                       else np.nan)
+    log.info("\nIce absorption statistics (detection = tau/error > 3, cool stars excluded per band;\n"
+             "expected_false_3sigma = chance detections if there were no ice at all):\n"
              + pd.DataFrame(summ).T.round(4).to_string())
     plot_ice(ice, spectra, cfg)
     results["stats"]["ice"] = summ
@@ -982,9 +1205,14 @@ def plot_ice(ice, spectra, cfg):
     save_fig(fig, cfg.figs / "ice_example_spectra.png")
 
     fig, axes = plt.subplots(1, 3, figsize=(15, 4.5))
+    s = 60 if len(ice) < 200 else 12
     for ax, b in zip(axes, ICE_BANDS):
-        sc = ax.scatter(ice["ra"], ice["dec"], c=ice[f"tau_{b}"], s=60, cmap="magma", edgecolor="k")
-        ax.scatter(ice.loc[ice[f"det_{b}"], "ra"], ice.loc[ice[f"det_{b}"], "dec"], s=140,
+        use = ice[f"usable_{b}"]
+        sc = ax.scatter(ice.loc[use, "ra"], ice.loc[use, "dec"], c=ice.loc[use, f"tau_{b}"], s=s,
+                        cmap="magma", edgecolor="k", lw=0.3)
+        ax.scatter(ice.loc[~use, "ra"], ice.loc[~use, "dec"], s=s, marker="x", c="0.6",
+                   label="cool star (band unusable)")
+        ax.scatter(ice.loc[ice[f"det_{b}"], "ra"], ice.loc[ice[f"det_{b}"], "dec"], s=3 * s,
                    facecolor="none", edgecolor="c", label=">3 sigma")
         for fc in FIELDS.values():
             ax.plot(fc.ra.deg, fc.dec.deg, "*", ms=14, color="gold", mec="k")
@@ -995,6 +1223,25 @@ def plot_ice(ice, spectra, cfg):
         ax.set_ylabel("Dec (deg)")
         ax.legend(fontsize=7)
     save_fig(fig, cfg.figs / "ice_maps.png")
+
+    # Water ice vs extinction: real ice follows tau ~ 0.072 (A_V - 3.2); none below threshold.
+    use = ice["usable_H2O"] & ice["A0"].notna() & ice["tau_H2O"].notna()
+    if use.any():
+        fig, ax = plt.subplots(figsize=(7, 4.5))
+        ax.errorbar(ice.loc[use, "A0"], ice.loc[use, "tau_H2O"], yerr=ice.loc[use, "err_H2O"],
+                    fmt="o", ms=3, color="0.4", elinewidth=0.5, label="SPHEREx targets")
+        dd = ice[use & ice["det_H2O"]]
+        ax.plot(dd["A0"], dd["tau_H2O"], "o", ms=5, mfc="none", mec="c", label=">3 sigma")
+        x = np.linspace(0, max(4.0, float(ice.loc[use, "A0"].max()) * 1.1), 100)
+        thr = ICE_AV_THRESHOLD["H2O"]
+        ax.plot(x, TAU_H2O_PER_AV * np.clip(x - thr, 0, None), "C0--",
+                label=f"Taurus: tau = {TAU_H2O_PER_AV} (A_V - {thr})")
+        ax.axhline(0, color="k", lw=0.5)
+        ax.set_xlabel("Gaia A0 (mag)")
+        ax.set_ylabel("tau(H2O, 3 um)")
+        ax.set_title("Water-ice optical depth vs extinction")
+        ax.legend(fontsize=7)
+        save_fig(fig, cfg.figs / "ice_tau_vs_extinction.png")
 
 
 # --------------------------------------------------------------------------------------
@@ -1008,6 +1255,9 @@ def write_report(cfg: Config, results: dict) -> None:
              f"Gaia data: {RELEASES[cfg.release]['label']}",
              f"Target velocity: {cfg.v_target} km/s (LSR); demo mode: {cfg.demo}", "", "Stage status:"]
     lines += [f"  {k}: {v['status']}" for k, v in results["stages"].items()]
+    dust = results["stats"].get("dust")
+    if dust:
+        lines += ["", "Ice feasibility (dust):", f"  {dust['verdict']}"]
     lines += ["", "Self-corrections applied:"] + ([f"  - {e}" for e in EVENTS] or ["  none"])
     lines += ["", "Outputs:", f"  figures: {cfg.figs}", f"  tables:  {cfg.tables}", f"  log:     {cfg.outdir / 'pipeline.log'}"]
     (cfg.outdir / "report.txt").write_text("\n".join(lines))
@@ -1029,6 +1279,8 @@ def parse(argv=None) -> Config:
     p.add_argument("--refresh", action="store_true", help="ignore cached Gaia results")
     p.add_argument("--login", action="store_true", help="prompt for Gaia credentials")
     p.add_argument("--max-retries", type=int, default=4)
+    p.add_argument("--no-dust-map", action="store_true",
+                   help="skip the SFD dust-map query (IRSA) in the dust stage; use Gaia A0 only")
     # parse_known_args ignores foreign arguments, e.g. the "--f=kernel.json" that Jupyter/VS Code
     # notebooks put in sys.argv. In a notebook with no argv given, behave as if no flags were passed.
     if argv is None and "ipykernel" in sys.modules:
@@ -1038,6 +1290,7 @@ def parse(argv=None) -> Config:
                   v_target=a.vtarget, v_tol=a.vtol, hi_cube=a.hi_cube, spherex_dir=a.spherex_dir,
                   refresh=a.refresh, login=a.login, max_retries=a.max_retries,
                   release=a.release, gaia_tables=RELEASES[a.release]["tables"],
+                  dust_map=not a.no_dust_map,
                   base_delay=0.1 if a.demo else 20.0)
 
 
@@ -1048,7 +1301,8 @@ def main(argv=None):
     results = {"stages": {}, "stats": {}}
     gaia = run_stage("1. Gaia: query + velocity analysis", lambda a: stage_gaia(cfg, a, results), cfg, results)
     run_stage("2. HI gas map", lambda a: stage_hi(cfg, a, results, gaia), cfg, results)
-    run_stage("3. SPHEREx ice absorption", lambda a: stage_ice(cfg, a, results, gaia), cfg, results)
+    dust = run_stage("3. Dust: ice feasibility", lambda a: stage_dust(cfg, a, results, gaia), cfg, results)
+    run_stage("4. SPHEREx ice absorption", lambda a: stage_ice(cfg, a, results, gaia, dust), cfg, results)
     write_report(cfg, results)
     return results
 
