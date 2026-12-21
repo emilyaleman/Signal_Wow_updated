@@ -6,6 +6,11 @@ Self-correcting pipeline for the Wow! Signal field:
 
   Stage 1  Gaia  : cone query (DR4 -> falls back to DR3), LSR velocities, quality cuts,
                    candidate stars near the Wow! velocity, statistics, plots.
+                   Velocity match (Dec 2026, advice from Prof. Abel Mendez): a star matches when
+                   its 1-sigma interval overlaps the Wow! interval, |v - vt| <= sigma_Gaia + 2 km/s,
+                   optionally widened by systematic errors (--vsys). Gaia radial velocities are
+                   heliocentric and are converted to LSR; a frame check confirms that the published
+                   heliocentric Wow! velocity (-84 km/s) maps to the LSR value (-74 km/s).
   Stage 2  HI    : read a local HI4PI / GALFA-HI cube, map gas at the Wow! velocity,
                    extract spectra at the two candidate fields, compare with stars.
   Stage 3  Dust  : ice feasibility check. Uses Gaia GSP-Phot extinction (A0) for every
@@ -87,6 +92,12 @@ FIELDS = {                                   # the two candidate positions (J200
     "RA19h28m18s": SkyCoord("19h28m18s", "-26d57m00s", frame="icrs"),
 }
 BIGEAR_BEAM_ARCMIN = (8.0, 40.0)             # approx. Big Ear beam (RA width, Dec height)
+# Revised positions of the two horns from Arecibo Wow! II (Mendez et al. 2025, Table 4), used for a
+# beam-level comparison. FIELDS above (close to Ehman's J2000 positions) still set the analysis circles.
+FIELDS_REVISED = {
+    "East_19h25m02s": SkyCoord("19h25m02s", "-26d57m18s", frame="icrs"),
+    "West_19h27m55s": SkyCoord("19h27m55s", "-26d57m13s", frame="icrs"),
+}
 
 # Which Gaia data release to use ("dates of data"). Switch with --release or the form.
 RELEASES = {
@@ -139,8 +150,13 @@ class Config:
     outdir: Path
     demo: bool = False
     radii_deg: tuple = (1.0, 2.0)
-    v_target: float = -74.0                  # km/s LSR (Arecibo Wow! Paper II)
-    v_tol: float = 15.0
+    v_target: float = -74.0                  # km/s LSR (Arecibo Wow! Paper II, Table 4)
+    v_target_err: float = 2.0                # km/s, 1-sigma error of the Wow! LSR velocity (Paper II)
+    v_target_helio: float = -84.0            # km/s heliocentric (Paper II), used only as a frame check
+    v_target_helio_err: float = 1.0
+    match: str = "overlap"                   # "overlap" (uncertainty intervals) or "window" (fixed +/- v_tol)
+    v_sys: tuple = (0.0, 2.0, 5.0)           # km/s, extra systematic widening tried in overlap mode
+    v_tol: float = 15.0                      # fixed window (window mode) and HI-map velocity window
     min_candidates: int = 3
     max_retries: int = 4                     # retries inside one operation
     stage_retries: int = 2                   # retries of a whole stage
@@ -504,6 +520,68 @@ def add_distances(df: pd.DataFrame, cfg: Config) -> pd.DataFrame:
     return df
 
 
+def lsr_offset(coord: SkyCoord) -> float:
+    """v_LSR - v_helio (km/s) toward a direction, with the same solar motion as prepare_gaia."""
+    g = coord.galactic
+    l, b = g.l.rad, g.b.rad
+    U, V, W = SOLAR_UVW
+    return float(U * np.cos(l) * np.cos(b) + V * np.sin(l) * np.cos(b) + W * np.sin(b))
+
+
+def frame_check(cfg: Config) -> list[dict]:
+    """Gaia radial_velocity is heliocentric (barycentric); the Wow! target velocity is LSR.
+
+    The pipeline compares both in the LSR frame. As a check, convert the published
+    heliocentric Wow! velocity to LSR at each field: it must agree with the LSR value.
+    """
+    rows = []
+    for name, fc in FIELDS.items():
+        off = lsr_offset(fc)
+        v_from_helio = cfg.v_target_helio + off
+        rows.append(dict(field=name, lsr_minus_helio_kms=off,
+                         wow_helio_kms=cfg.v_target_helio, wow_helio_to_lsr_kms=v_from_helio,
+                         wow_lsr_kms=cfg.v_target,
+                         difference_kms=v_from_helio - cfg.v_target,
+                         consistent=bool(abs(v_from_helio - cfg.v_target)
+                                         <= np.hypot(cfg.v_target_err, cfg.v_target_helio_err))))
+    return rows
+
+
+def match_halfwidth(err: np.ndarray, cfg: Config, v_sys: float = 0.0) -> np.ndarray:
+    """Half-width of the velocity match for each star.
+
+    overlap: the star's 1-sigma interval [v - err, v + err] overlaps the Wow! interval
+             [vt - err_wow, vt + err_wow], each widened by v_sys (systematics), i.e.
+             |v - vt| <= err + err_wow + v_sys
+    window:  a fixed |v - vt| < v_tol (the original method)
+    """
+    err = np.asarray(err, float)
+    if cfg.match == "window":
+        return np.full(err.shape, cfg.v_tol)
+    return err + cfg.v_target_err + v_sys
+
+
+def overlap_stats(v: np.ndarray, err: np.ndarray, vt: float, half: np.ndarray) -> dict:
+    """Observed vs expected number of matches when each star has its own half-width.
+
+    expected = sum over stars of the probability that a star drawn from the Gaussian
+    core of the velocity distribution falls within its own +/- half-width of vt.
+    """
+    ok = np.isfinite(v) & np.isfinite(half)
+    v, err, half = v[ok], err[ok], half[ok]
+    out = dict(n=len(v), mean=np.nan, median=np.nan, std=np.nan, observed=0,
+               expected=np.nan, p_excess=np.nan, median_halfwidth=np.nan)
+    if len(v) < 10:
+        return out
+    mean, med, std = sigma_clipped_stats(v, sigma=3, maxiters=5)
+    expected = float(np.sum(norm.cdf((vt + half - mean) / std) - norm.cdf((vt - half - mean) / std)))
+    observed = int((np.abs(v - vt) <= half).sum())
+    p = float(poisson.sf(observed - 1, expected)) if expected > 0 else np.nan
+    out.update(mean=mean, median=med, std=std, observed=observed, expected=expected, p_excess=p,
+               median_halfwidth=float(np.median(half)))
+    return out
+
+
 def velocity_stats(v: np.ndarray, vt: float, tol: float) -> dict:
     v = v[np.isfinite(v)]
     out = dict(n=len(v), mean=np.nan, median=np.nan, std=np.nan, observed=0,
@@ -546,41 +624,100 @@ def stage_gaia(cfg: Config, attempt: int, results: dict):
              f"(rv_err<{cfg.rv_err_max} km/s{', RUWE<%.1f' % cfg.ruwe_max if have_ruwe else ''})")
 
     sepcols = [f"sep_{n}" for n in FIELDS]
+
+    # Frame check: Gaia v_r is heliocentric, the Wow! velocity is LSR; both are compared in LSR.
+    frames = frame_check(cfg)
+    for fr in frames:
+        log.info(f"  frame check {fr['field']}: v_LSR - v_helio = {fr['lsr_minus_helio_kms']:+.2f} km/s; "
+                 f"Wow! {fr['wow_helio_kms']:.0f} km/s (helio) -> {fr['wow_helio_to_lsr_kms']:.2f} km/s (LSR) "
+                 f"vs {fr['wow_lsr_kms']:.0f} +/- {cfg.v_target_err:.0f} km/s published: "
+                 f"{'consistent' if fr['consistent'] else 'INCONSISTENT'}")
+        if not fr["consistent"]:
+            note(f"Wow! heliocentric and LSR velocities disagree at {fr['field']}: check the frames")
+
+    within = good[sepcols].min(axis=1) <= max(radii)
     near = good[good[sepcols].min(axis=1) <= min(radii)]
-    tol, sel = cfg.v_tol, near.iloc[0:0]
-    for mult in (1.0, 1.5, 2.0, 3.0):                  # self-correcting: widen window if too few
-        tol = cfg.v_tol * mult
-        sel = near[np.abs(near["v_lsr"] - cfg.v_target) < tol]
-        log.info(f"  window +/-{tol:.1f} km/s around {cfg.v_target:.0f}: {len(sel)} stars within {min(radii):.1f} deg")
-        if len(sel) >= cfg.min_candidates:
-            break
-        if mult < 3.0:
-            note(f"only {len(sel)} candidates with +/-{tol:.1f} km/s; widening window")
-    cands = good[(good[sepcols].min(axis=1) <= max(radii)) &
-                 (np.abs(good["v_lsr"] - cfg.v_target) < tol)].copy()
-    cands["dv_from_wow"] = cands["v_lsr"] - cfg.v_target
+    good = good.copy()
+    good["dv_from_wow"] = good["v_lsr"] - cfg.v_target
+    good["z_from_wow"] = good["dv_from_wow"] / np.hypot(good["radial_velocity_error"], cfg.v_target_err)
+    tol = cfg.v_tol
+    sys_levels = list(cfg.v_sys) if cfg.match == "overlap" else [0.0]
+    if cfg.match == "window":
+        sel = near.iloc[0:0]
+        for mult in (1.0, 1.5, 2.0, 3.0):              # self-correcting: widen window if too few
+            tol = cfg.v_tol * mult
+            sel = near[np.abs(near["v_lsr"] - cfg.v_target) < tol]
+            log.info(f"  window +/-{tol:.1f} km/s around {cfg.v_target:.0f}: {len(sel)} stars within {min(radii):.1f} deg")
+            if len(sel) >= cfg.min_candidates:
+                break
+            if mult < 3.0:
+                note(f"only {len(sel)} candidates with +/-{tol:.1f} km/s; widening window")
+        good["match_halfwidth"] = tol
+    else:
+        log.info(f"  overlap match: |v_LSR - ({cfg.v_target:.0f})| <= sigma_Gaia + {cfg.v_target_err:.1f} km/s"
+                 f" + sigma_sys, sigma_sys in {sys_levels} km/s")
+    for vs in sys_levels:
+        half = match_halfwidth(good["radial_velocity_error"].values, cfg, vs)
+        good[f"match_sys{vs:g}"] = np.abs(good["dv_from_wow"].values) <= half
+        if cfg.match == "overlap" and vs == sys_levels[0]:
+            good["match_halfwidth"] = half
+    primary = f"match_sys{sys_levels[0]:g}"
+    if cfg.match == "window":
+        good[primary] = np.abs(good["dv_from_wow"]) < tol
+    cands = good[within & good[primary]].copy()
+
+    # Beam-level counts: stars inside the 8' x 40' Big Ear beam ellipses, for both position sets.
+    gc = SkyCoord(ra=good["ra"].values * u.deg, dec=good["dec"].values * u.deg)
+    beam_rows = []
+    for label, fields in (("pipeline", FIELDS), ("mendez2025", FIELDS_REVISED)):
+        inb = np.zeros(len(good), bool)
+        for fc in fields.values():
+            dra = (gc.ra - fc.ra).wrap_at(180 * u.deg).deg * np.cos(fc.dec.rad) * 60
+            ddec = (gc.dec - fc.dec).deg * 60
+            inb |= (dra / (BIGEAR_BEAM_ARCMIN[0] / 2)) ** 2 + (ddec / (BIGEAR_BEAM_ARCMIN[1] / 2)) ** 2 <= 1
+        row = dict(positions=label, n_good_in_beams=int(inb.sum()))
+        for vs in sys_levels:
+            row[f"n_match_sys{vs:g}"] = int((inb & good[f"match_sys{vs:g}"].values).sum())
+        beam_rows.append(row)
+    beams = pd.DataFrame(beam_rows)
+    log.info("\nStars in the Big Ear beams matching the Wow! velocity:\n" + beams.to_string(index=False))
+    beams.to_csv(cfg.tables / "gaia_beam_matches.csv", index=False)
     cands = cands.sort_values("dv_from_wow", key=np.abs)
 
     rows = []
     for name in FIELDS:
         for r in radii:
-            v = good.loc[good[f"sep_{name}"] <= r, "v_lsr"].values
-            rows.append(dict(field=name, radius_deg=r, **velocity_stats(v, cfg.v_target, tol)))
+            m = good[f"sep_{name}"] <= r
+            v = good.loc[m, "v_lsr"].values
+            if cfg.match == "window":
+                rows.append(dict(field=name, radius_deg=r, v_sys=0.0, **velocity_stats(v, cfg.v_target, tol)))
+                continue
+            e = good.loc[m, "radial_velocity_error"].values
+            for vs in sys_levels:
+                rows.append(dict(field=name, radius_deg=r, v_sys=vs,
+                                 **overlap_stats(v, e, cfg.v_target, match_halfwidth(e, cfg, vs))))
     stats = pd.DataFrame(rows)
     log.info("\nVelocity statistics (sigma-clipped Gaussian core; p_excess = Poisson P(N>=observed)):\n"
              + stats.round(4).to_string(index=False))
     log.info("NOTE: Galactic velocity tails are not Gaussian, so p_excess is a descriptive indicator, "
              "NOT a detection significance.")
+    by_sys = {f"{vs:g}": int((within & good[f"match_sys{vs:g}"]).sum()) for vs in sys_levels}
+    if cfg.match == "overlap":
+        log.info(f"Candidates within {max(radii):.1f} deg by systematic widening (km/s -> stars): {by_sys}")
 
     d = cands["dist_pc"].dropna()
-    cand_summary = dict(n_candidates=len(cands), tol_used=tol,
+    cand_summary = dict(n_candidates=len(cands), match=cfg.match,
+                        v_target=cfg.v_target, v_target_err=cfg.v_target_err,
+                        tol_used=tol if cfg.match == "window" else None,
+                        n_by_v_sys=by_sys if cfg.match == "overlap" else None,
+                        median_match_halfwidth=float(cands["match_halfwidth"].median()) if len(cands) else np.nan,
                         n_with_good_distance=int(d.size),
                         median_dist_pc=float(d.median()) if d.size else np.nan,
                         min_dist_pc=float(d.min()) if d.size else np.nan,
                         max_dist_pc=float(d.max()) if d.size else np.nan)
     log.info(f"\nCandidates: {cand_summary}")
     if len(cands):
-        show = ["source_id", "ra", "dec", "v_lsr", "radial_velocity_error", "parallax",
+        show = ["source_id", "ra", "dec", "v_lsr", "radial_velocity_error", "z_from_wow", "parallax",
                 "parallax_error", "dist_pc", "phot_g_mean_mag"]
         log.info("\n" + cands[show].head(15).round(3).to_string(index=False))
 
@@ -603,13 +740,16 @@ def stage_gaia(cfg: Config, attempt: int, results: dict):
     log.info(f"Ice targets (any velocity, within {max(radii):.1f} deg of a field): {len(targets)} stars "
              f"-> {cfg.tables / 'ice_targets.csv'}")
 
+    pd.DataFrame(frames).to_csv(cfg.tables / "velocity_frame_check.csv", index=False)
     plot_gaia_hist(good, stats, cfg, radii, tol)
     plot_gaia_sky(good, cands, cfg, radii)
     plot_gaia_distance(good, cands, cfg)
     results["stats"]["gaia"] = dict(table=table, n_total=len(df), n_good=len(good),
                                     ruwe_cut_applied=have_ruwe, n_ice_targets=len(targets),
-                                    candidates=cand_summary, field_stats=stats.to_dict("records"))
-    return dict(good=good, cands=cands, targets=targets, radii=radii, tol=tol)
+                                    candidates=cand_summary, field_stats=stats.to_dict("records"),
+                                    frame_check=frames, beam_matches=beams.to_dict("records"))
+    return dict(good=good, cands=cands, targets=targets, radii=radii,
+                tol=tol if cfg.match == "window" else cfg.v_tol)
 
 
 @safe_plot
@@ -623,12 +763,20 @@ def plot_gaia_hist(good, stats, cfg, radii, tol):
             v = good.loc[good[f"sep_{name}"] <= r, "v_lsr"].values
             bins = np.linspace(-200, 200, 101)
             ax.hist(v, bins=bins, color="0.6", log=True)
-            row = stats[(stats.field == name) & np.isclose(stats.radius_deg, r)].iloc[0]
+            row = stats[(stats.field == name) & np.isclose(stats.radius_deg, r)].iloc[0]  # first v_sys level
             if np.isfinite(row["std"]):
                 x = np.linspace(-200, 200, 400)
                 ax.plot(x, len(v) * (bins[1] - bins[0]) * norm.pdf(x, row["mean"], row["std"]),
                         "b-", lw=1, label="Gaussian core")
-            ax.axvspan(cfg.v_target - tol, cfg.v_target + tol, color="red", alpha=0.15)
+            if cfg.match == "window":
+                ax.axvspan(cfg.v_target - tol, cfg.v_target + tol, color="red", alpha=0.15)
+            else:                                      # Wow! +/- its error, and + median Gaia error
+                hw = float(row.get("median_halfwidth", np.nan))
+                ax.axvspan(cfg.v_target - cfg.v_target_err, cfg.v_target + cfg.v_target_err,
+                           color="red", alpha=0.25, label=f"Wow! +/-{cfg.v_target_err:g} km/s")
+                if np.isfinite(hw):
+                    ax.axvspan(cfg.v_target - hw, cfg.v_target + hw, color="red", alpha=0.10,
+                               label=f"median match +/-{hw:.1f} km/s")
             ax.axvline(cfg.v_target, color="red", label=f"Wow! {cfg.v_target:.0f} km/s")
             ax.set_ylim(bottom=0.5)
             ax.set_title(f"{name}, r<{r:.1f} deg  (N={len(v)}, obs={int(row['observed'])}, "
@@ -1279,7 +1427,14 @@ def parse(argv=None) -> Config:
     p.add_argument("--demo", action="store_true", help="synthetic data, no network")
     p.add_argument("--radii", nargs="+", type=float, default=[1.0, 2.0])
     p.add_argument("--vtarget", type=float, default=-74.0)
-    p.add_argument("--vtol", type=float, default=15.0)
+    p.add_argument("--vtol", type=float, default=15.0,
+                   help="fixed window half-width (window mode) and HI-map window, km/s")
+    p.add_argument("--vtarget-err", type=float, default=2.0, help="1-sigma error of the Wow! LSR velocity")
+    p.add_argument("--match", choices=("overlap", "window"), default="overlap",
+                   help="overlap: star and Wow! 1-sigma velocity intervals overlap (default); "
+                        "window: fixed +/- vtol")
+    p.add_argument("--vsys", nargs="+", type=float, default=[0.0, 2.0, 5.0],
+                   help="systematic widening levels in km/s for overlap mode (first one = main result)")
     p.add_argument("--hi-cube")
     p.add_argument("--spherex-dir")
     p.add_argument("--refresh", action="store_true", help="ignore cached Gaia results")
@@ -1293,7 +1448,8 @@ def parse(argv=None) -> Config:
         argv = []
     a, _unknown = p.parse_known_args(argv)
     return Config(outdir=Path(os.path.expanduser(a.outdir)), demo=a.demo, radii_deg=tuple(a.radii),
-                  v_target=a.vtarget, v_tol=a.vtol, hi_cube=a.hi_cube, spherex_dir=a.spherex_dir,
+                  v_target=a.vtarget, v_tol=a.vtol, v_target_err=a.vtarget_err, match=a.match,
+                  v_sys=tuple(a.vsys), hi_cube=a.hi_cube, spherex_dir=a.spherex_dir,
                   refresh=a.refresh, login=a.login, max_retries=a.max_retries,
                   release=a.release, gaia_tables=RELEASES[a.release]["tables"],
                   dust_map=not a.no_dust_map,

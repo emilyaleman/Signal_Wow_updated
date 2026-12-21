@@ -20,6 +20,65 @@ any dense, cold cloud associated with the Wow! position. See `wow_output/figures
 Gaia's A0 sits slightly above the dust map's total, which caps what any star can have.
 GSP-Phot is known to overestimate extinction at low reddening, so trust the dust map more here.
 
+## Update (December 2026): velocity uncertainties, following advice from Prof. Abel Méndez
+
+These changes come from comments by **Prof. Abel Méndez** (Planetary Habitability Laboratory,
+University of Puerto Rico at Arecibo; lead author of the Arecibo Wow! papers). His two points were:
+
+1. *Stars at the Wow! velocity do exist; the earlier analysis did not include the uncertainties.*
+   The Wow! velocity has an uncertainty of ±2 km/s (Arecibo Wow! II), and the Gaia radial-velocity
+   errors are larger. The match should start from the **overlap of these velocity intervals**,
+   and can then be widened for **systematic errors**.
+2. *Check the velocity frames:* Gaia gives `radial_velocity` (heliocentric), while the Wow! velocity
+   used here is an LSR velocity, not a heliocentric one.
+
+**What changed in `wow_gas_pipeline.py` (Stage 1)**
+
+- **New default match, `--match overlap`.** A star matches the Wow! velocity when its 1σ interval
+  overlaps the Wow! 1σ interval: |v_LSR − (−74)| ≤ σ_Gaia + σ_Wow, with σ_Gaia the star's own
+  `radial_velocity_error` and σ_Wow = 2 km/s (`--vtarget-err`). The old fixed ±15 km/s window is still
+  available with `--match window`.
+- **Systematic widening, `--vsys`.** The overlap is repeated with an extra σ_sys added to the half-width
+  (default 0, 2 and 5 km/s). σ_sys = 0 is the main result. Possible systematics include the solar-motion
+  values used for the LSR conversion and Gaia radial-velocity zero-point errors.
+- **Expected counts per star.** The number of chance matches is now the sum, over stars, of the probability
+  that a star from the Gaussian core of the velocity distribution falls inside its own half-width.
+- **Frame check.** Gaia `radial_velocity` is heliocentric, so the pipeline converts it to LSR
+  (Schönrich et al. 2010 solar motion) before comparing with −74 km/s (LSR). It now also converts the
+  published heliocentric Wow! velocity (−84 ± 1 km/s) to LSR at each field and checks that it agrees:
+  it gives −73.72 and −73.80 km/s, consistent with −74 ± 2 km/s (`tables/velocity_frame_check.csv`).
+  So the comparison was already done in one frame (LSR); the check makes this explicit.
+- **Beam-level counts.** `tables/gaia_beam_matches.csv` counts matching stars inside the 8′ × 40′ Big Ear
+  beams, both at the pipeline's field positions and at the revised positions of Arecibo Wow! II
+  (19h25m02s and 19h27m55s, Dec −26°57′).
+- New columns in `gaia_candidates.csv`: `dv_from_wow`, `z_from_wow` (= Δv / √(σ_Gaia² + σ_Wow²)),
+  `match_halfwidth`, and `match_sys0/2/5`.
+
+**New results (cached Gaia DR3 query, 11,382 good stars)**
+
+| Selection (within 2° of either field) | Matching stars |
+|---|---|
+| Old fixed window ±15 km/s | 548 |
+| Overlap, σ_sys = 0 | **156** (143 with a parallax distance, median 2.9 kpc) |
+| Overlap, σ_sys = 2 km/s | 225 |
+| Overlap, σ_sys = 5 km/s | 339 |
+
+| Inside the Big Ear beams | Good stars | Match (σ_sys = 0 / 2 / 5) |
+|---|---|---|
+| Pipeline positions (19h25m26s, 19h28m18s) | 93 | 3 / 4 / 5 |
+| Revised positions, Arecibo Wow! II | 74 | 0 / 0 / 2 |
+
+So there **are** stars whose velocities agree with the Wow! velocity within the uncertainties
+(156 within 2°). Their number is still at or below what the Gaussian velocity distribution predicts by chance
+in every field and radius (for example 27 observed vs 36.7 expected within 1° of 19h25m26s; see
+`tables/gaia_field_stats.csv`). They are therefore consistent with ordinary field stars, spread over
+63 pc to 11 kpc, and do not form a group at the Wow! velocity.
+
+Only Stage 1 outputs (`gaia_*` tables and figures, the new tables, and the `gaia` part of `summary.json`)
+were regenerated, from the cached Gaia query. The dust and ice results do not depend on the velocity
+match and are unchanged. `pipeline.log` and `report.txt` are from the previous full run; rerun
+`python wow_gas_pipeline.py --spherex-dir spherex_spectra` to refresh them (the SFD dust map needs IRSA access).
+
 ## SPHEREx spectra of the Wow! beam stars (`spherex_spectra/`)
 
 `spherex_extract.py` builds one spectrum per star from SPHEREx Level 2 spectral images
@@ -117,6 +176,8 @@ To extract more stars: `python spherex_extract.py --select radius --radius-arcmi
 
 ```bash
 python wow_gas_pipeline.py                     # Gaia DR3 + dust map; outputs in wow_output/
+python wow_gas_pipeline.py --match overlap --vtarget-err 2 --vsys 0 2 5   # (default) uncertainty-overlap match
+python wow_gas_pipeline.py --match window --vtol 15   # old fixed-window match
 python wow_gas_pipeline.py --demo --outdir demo_out   # synthetic data, no network
 python spherex_extract.py                      # SPHEREx spectra for the beam stars
 python wow_gas_pipeline.py --spherex-dir spherex_spectra   # ice measurement (stage 4)
