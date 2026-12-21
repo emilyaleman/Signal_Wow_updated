@@ -1,50 +1,66 @@
-14:25:58 | INFO    | ==============================================================================
-14:25:58 | INFO    | STAGE: 1. Gaia: query + velocity analysis
-14:25:58 | INFO    | ==============================================================================
-14:25:58 | INFO    | Field centre RA=291.7167 Dec=-26.9500; query radius 2.37 deg
-14:25:59 | INFO    | Using cached Gaia result: /Users/emilyaleman/Desktop/Signal_Wow_updated/wow_output/cache/gaia_gaiadr3_gaia_source_r2.37_v2.csv
-14:25:59 | INFO    | 20826 stars with radial velocities (table gaiadr3.gaia_source)
-14:25:59 | INFO    | Quality cuts: 20826 -> 11382 stars (rv_err<5.0 km/s, RUWE<1.4)
-14:25:59 | INFO    |   window +/-15.0 km/s around -74: 142 stars within 1.0 deg
-14:25:59 | INFO    | 
+11:56:17 | INFO    | ==============================================================================
+11:56:17 | INFO    | STAGE: 1. Gaia: query + velocity analysis
+11:56:17 | INFO    | ==============================================================================
+11:56:17 | INFO    | Field centre RA=291.7167 Dec=-26.9500; query radius 2.37 deg
+11:56:19 | INFO    | Using cached Gaia result: C:\Users\Emily\Downloads\Signal_Wow_updated\wow_output\cache\gaia_gaiadr3_gaia_source_r2.37_v2.csv
+11:56:19 | INFO    | 20826 stars with radial velocities (table gaiadr3.gaia_source)
+11:56:19 | INFO    | Quality cuts: 20826 -> 11382 stars (rv_err<5.0 km/s, RUWE<1.4)
+11:56:19 | INFO    |   frame check RA19h25m26s: v_LSR - v_helio = +10.28 km/s; Wow! -84 km/s (helio) -> -73.72 km/s (LSR) vs -74 +/- 2 km/s published: consistent
+11:56:19 | INFO    |   frame check RA19h28m18s: v_LSR - v_helio = +10.20 km/s; Wow! -84 km/s (helio) -> -73.80 km/s (LSR) vs -74 +/- 2 km/s published: consistent
+11:56:19 | INFO    |   overlap match: |v_LSR - (-74)| <= sigma_Gaia + 2.0 km/s + sigma_sys, sigma_sys in [0.0, 2.0, 5.0] km/s
+11:56:19 | INFO    | 
+Stars in the Big Ear beams matching the Wow! velocity:
+ positions  n_good_in_beams  n_match_sys0  n_match_sys2  n_match_sys5
+  pipeline               93             3             4             5
+mendez2025               74             0             0             2
+11:56:19 | INFO    | 
 Velocity statistics (sigma-clipped Gaussian core; p_excess = Poisson P(N>=observed)):
-      field  radius_deg    n   mean  median     std  observed  expected  p_excess
-RA19h25m26s         1.0 2042 6.2314  5.4699 47.5071       105  127.3351    0.9810
-RA19h25m26s         2.0 8274 6.1468  5.1535 48.5684       458  536.5693    0.9998
-RA19h28m18s         1.0 1876 6.8004  5.2092 47.0112        91  112.6002    0.9839
-RA19h28m18s         2.0 7741 5.3931  4.2749 47.6566       417  499.3292    0.9999
-14:25:59 | INFO    | NOTE: Galactic velocity tails are not Gaussian, so p_excess is a descriptive indicator, NOT a detection significance.
-14:25:59 | INFO    | 
-Candidates: {'n_candidates': 548, 'tol_used': 15.0, 'n_with_good_distance': 518, 'median_dist_pc': 2201.8022746654938, 'min_dist_pc': 62.65497203773669, 'max_dist_pc': 11306.65053210986}
-14:25:59 | INFO    | 
-          source_id      ra     dec   v_lsr  radial_velocity_error  parallax  parallax_error  dist_pc  phot_g_mean_mag
-6759616897083176704 290.466 -28.091 -73.995                  3.697     1.599           0.020  625.242           13.331
-6766490287865853440 291.745 -25.710 -74.034                  2.092     0.108           0.019 9282.254           13.944
-6769586714467917056 291.026 -25.048 -74.046                  1.753     0.114           0.016 8767.472           13.404
-6766258256551381120 292.947 -26.335 -73.938                  2.768     2.081           0.017  480.468           13.643
-6766517840078825600 292.512 -25.913 -73.924                  0.457     0.225           0.016 4435.317           12.169
-6765930567728210304 290.655 -27.011 -74.080                  4.656     1.229           0.028  813.412           13.557
-6764836240123831680 292.567 -28.364 -74.080                  2.370     0.443           0.018 2255.448           13.347
-6766299488237875968 293.567 -25.839 -74.135                  3.095     0.295           0.022 3391.200           14.259
-6764805453797386880 292.125 -28.279 -74.182                  2.220     0.454           0.015 2201.555           12.344
-6766581371232162944 292.865 -25.142 -74.198                  1.723     0.363           0.020 2755.091           12.996
-6769240200808437248 289.418 -25.998 -73.793                  1.264     0.116           0.019 8587.043           13.238
-6759568037535154304 290.132 -28.549 -73.735                  0.965     0.105           0.014 9553.396           12.838
-6759889953924678144 289.425 -27.672 -74.300                  3.442     0.103           0.023      NaN           14.435
-6765570099711015424 291.566 -28.171 -73.675                  0.204     0.284           0.021 3522.954           11.455
-6768937835110180864 289.638 -26.871 -73.655                  0.677     2.409           0.015  415.137           11.586
-14:25:59 | INFO    | Ice targets (any velocity, within 2.0 deg of a field): 9675 stars -> /Users/emilyaleman/Desktop/Signal_Wow_updated/wow_output/tables/ice_targets.csv
-14:26:00 | INFO    |   figure saved: /Users/emilyaleman/Desktop/Signal_Wow_updated/wow_output/figures/gaia_velocity_histograms.png
-14:26:00 | INFO    |   figure saved: /Users/emilyaleman/Desktop/Signal_Wow_updated/wow_output/figures/gaia_sky_candidates.png
-14:26:00 | INFO    |   figure saved: /Users/emilyaleman/Desktop/Signal_Wow_updated/wow_output/figures/gaia_velocity_vs_distance.png
-14:26:00 | INFO    | ==============================================================================
-14:26:00 | INFO    | STAGE: 2. HI gas map
-14:26:00 | INFO    | ==============================================================================
-14:26:00 | WARNING | No HI cube supplied (--hi-cube path/to/HI4PI_or_GALFA_cube.fits): stage skipped.
-14:26:00 | INFO    | ==============================================================================
-14:26:00 | INFO    | STAGE: 3. Dust: ice feasibility
-14:26:00 | INFO    | ==============================================================================
-14:26:00 | INFO    | 
+      field  radius_deg  v_sys    n   mean  median     std  observed  expected  p_excess  median_halfwidth
+RA19h25m26s         1.0    0.0 2042 6.2314  5.4699 47.5071        27   36.6978    0.9593            4.4475
+RA19h25m26s         1.0    2.0 2042 6.2314  5.4699 47.5071        44   53.3924    0.9155            6.4475
+RA19h25m26s         1.0    5.0 2042 6.2314  5.4699 47.5071        68   78.7731    0.9003            9.4475
+RA19h25m26s         2.0    0.0 8274 6.1468  5.1535 48.5684       131  155.3631    0.9792            4.4489
+RA19h25m26s         2.0    2.0 8274 6.1468  5.1535 48.5684       187  225.8414    0.9964            6.4489
+RA19h25m26s         2.0    5.0 8274 6.1468  5.1535 48.5684       281  332.8354    0.9984            9.4489
+RA19h28m18s         1.0    0.0 1876 6.8004  5.2092 47.0112        18   32.3898    0.9977            4.4429
+RA19h28m18s         1.0    2.0 1876 6.8004  5.2092 47.0112        30   47.1339    0.9969            6.4429
+RA19h28m18s         1.0    5.0 1876 6.8004  5.2092 47.0112        50   69.5723    0.9941            9.4429
+RA19h28m18s         2.0    0.0 7741 5.3931  4.2749 47.6566       123  144.0968    0.9666            4.4389
+RA19h28m18s         2.0    2.0 7741 5.3931  4.2749 47.6566       177  209.6153    0.9904            6.4389
+RA19h28m18s         2.0    5.0 7741 5.3931  4.2749 47.6566       267  309.1601    0.9934            9.4389
+11:56:19 | INFO    | NOTE: Galactic velocity tails are not Gaussian, so p_excess is a descriptive indicator, NOT a detection significance.
+11:56:19 | INFO    | Candidates within 2.0 deg by systematic widening (km/s -> stars): {'0': 156, '2': 225, '5': 339}
+11:56:19 | INFO    | 
+Candidates: {'n_candidates': 156, 'match': 'overlap', 'v_target': -74.0, 'v_target_err': 2.0, 'tol_used': None, 'n_by_v_sys': {'0': 156, '2': 225, '5': 339}, 'median_match_halfwidth': 4.833407899999999, 'n_with_good_distance': 143, 'median_dist_pc': 2872.4255813029736, 'min_dist_pc': 62.65497203773669, 'max_dist_pc': 11306.65053210986}
+11:56:19 | INFO    | 
+          source_id      ra     dec   v_lsr  radial_velocity_error  z_from_wow  parallax  parallax_error  dist_pc  phot_g_mean_mag
+6759616897083176704 290.466 -28.091 -73.995                  3.697       0.001     1.599           0.020  625.242           13.331
+6766490287865853440 291.745 -25.710 -74.034                  2.092      -0.012     0.108           0.019 9282.254           13.944
+6769586714467917056 291.026 -25.048 -74.046                  1.753      -0.017     0.114           0.016 8767.472           13.404
+6766258256551381120 292.947 -26.335 -73.938                  2.768       0.018     2.081           0.017  480.468           13.643
+6766517840078825600 292.512 -25.913 -73.924                  0.457       0.037     0.225           0.016 4435.317           12.169
+6765930567728210304 290.655 -27.011 -74.080                  4.656      -0.016     1.229           0.028  813.412           13.557
+6764836240123831680 292.567 -28.364 -74.080                  2.370      -0.026     0.443           0.018 2255.448           13.347
+6766299488237875968 293.567 -25.839 -74.135                  3.095      -0.037     0.295           0.022 3391.200           14.259
+6764805453797386880 292.125 -28.279 -74.182                  2.220      -0.061     0.454           0.015 2201.555           12.344
+6766581371232162944 292.865 -25.142 -74.198                  1.723      -0.075     0.363           0.020 2755.091           12.996
+6769240200808437248 289.418 -25.998 -73.793                  1.264       0.087     0.116           0.019 8587.043           13.238
+6759568037535154304 290.132 -28.549 -73.735                  0.965       0.119     0.105           0.014 9553.396           12.838
+6759889953924678144 289.425 -27.672 -74.300                  3.442      -0.075     0.103           0.023      NaN           14.435
+6765570099711015424 291.566 -28.171 -73.675                  0.204       0.162     0.284           0.021 3522.954           11.455
+6768937835110180864 289.638 -26.871 -73.655                  0.677       0.163     2.409           0.015  415.137           11.586
+11:56:19 | INFO    | Ice targets (any velocity, within 2.0 deg of a field): 9675 stars -> C:\Users\Emily\Downloads\Signal_Wow_updated\wow_output\tables\ice_targets.csv
+11:56:21 | INFO    |   figure saved: C:\Users\Emily\Downloads\Signal_Wow_updated\wow_output\figures\gaia_velocity_histograms.png
+11:56:22 | INFO    |   figure saved: C:\Users\Emily\Downloads\Signal_Wow_updated\wow_output\figures\gaia_sky_candidates.png
+11:56:22 | INFO    |   figure saved: C:\Users\Emily\Downloads\Signal_Wow_updated\wow_output\figures\gaia_velocity_vs_distance.png
+11:56:22 | INFO    | ==============================================================================
+11:56:22 | INFO    | STAGE: 2. HI gas map
+11:56:22 | INFO    | ==============================================================================
+11:56:22 | WARNING | No HI cube supplied (--hi-cube path/to/HI4PI_or_GALFA_cube.fits): stage skipped.
+11:56:22 | INFO    | ==============================================================================
+11:56:22 | INFO    | STAGE: 3. Dust: ice feasibility
+11:56:22 | INFO    | ==============================================================================
+11:56:25 | INFO    | 
 Gaia GSP-Phot extinction of the ice targets:
   n_targets: 9675
   n_with_A0: 7127
@@ -59,7 +75,7 @@ Gaia GSP-Phot extinction of the ice targets:
   n_A0_above_CO_threshold: 0
   predicted_tau_H2O_median: 0
   predicted_tau_H2O_max: 0
-14:26:00 | INFO    | 
+11:56:25 | INFO    | 
 A0 vs distance:
  dist_lo_pc  dist_hi_pc    n  A0_median  A0_p84
           0       500.0 1240      0.247   0.392
@@ -67,29 +83,29 @@ A0 vs distance:
        1000      2000.0 1309      0.443   0.659
        2000      4000.0 1752      0.646   0.899
        4000         inf  989      0.721   1.135
-14:26:00 | INFO    | 
+11:56:25 | INFO    | 
 SFD dust map (A_V = 3.1 E(B-V)_SandF):
       field      l       b  cutout_deg  ebv_SandF_centre  ebv_SandF_mean  ebv_SandF_max  AV_centre  AV_max
 RA19h25m26s 11.657 -18.899         4.0             0.082           0.083          0.090      0.255   0.280
 RA19h28m18s 11.904 -19.494         4.0             0.087           0.087          0.094      0.270   0.291
-14:26:00 | INFO    | 
+11:56:25 | INFO    | 
 ICE FEASIBILITY: Extinction is far below the H2O-ice threshold (A_V ~ 3.2 mag): median Gaia A0 = 0.38 mag; dust-map A_V <= 0.29 mag over the whole field. Expect ice UPPER LIMITS, not an ice map.
-14:26:01 | INFO    |   figure saved: /Users/emilyaleman/Desktop/Signal_Wow_updated/wow_output/figures/dust_extinction.png
-14:26:01 | INFO    | ==============================================================================
-14:26:01 | INFO    | STAGE: 4. SPHEREx ice absorption
-14:26:01 | INFO    | ==============================================================================
-14:26:01 | WARNING | Dust stage: ice is NOT expected in this field. Any SPHEREx measurements below should be read as upper limits; a few >3 sigma 'detections' are expected by chance.
-14:26:01 | INFO    | 
+11:56:25 | INFO    |   figure saved: C:\Users\Emily\Downloads\Signal_Wow_updated\wow_output\figures\dust_extinction.png
+11:56:25 | INFO    | ==============================================================================
+11:56:25 | INFO    | STAGE: 4. SPHEREx ice absorption
+11:56:25 | INFO    | ==============================================================================
+11:56:25 | WARNING | Dust stage: ice is NOT expected in this field. Any SPHEREx measurements below should be read as upper limits; a few >3 sigma 'detections' are expected by chance.
+11:56:27 | INFO    | 
 Ice absorption statistics (detection = tau/error > 3, cool stars excluded per band;
 expected_false_3sigma = chance detections if there were no ice at all):
         n  n_usable  n_flagged_cool_star  n_detected_3sigma  frac  expected_false_3sigma  median_tau_detected  median_3sigma_upper_limit
 H2O  93.0      83.0                  1.0                0.0   0.0                 0.1120                  NaN                     0.0226
 CO2  93.0      91.0                  0.0                0.0   0.0                 0.1228                  NaN                     0.0422
 CO   93.0      87.0                  6.0                0.0   0.0                 0.1174                  NaN                     0.0657
-14:26:01 | INFO    |   figure saved: /Users/emilyaleman/Desktop/Signal_Wow_updated/wow_output/figures/ice_example_spectra.png
-14:26:01 | INFO    |   figure saved: /Users/emilyaleman/Desktop/Signal_Wow_updated/wow_output/figures/ice_maps.png
-14:26:01 | INFO    |   figure saved: /Users/emilyaleman/Desktop/Signal_Wow_updated/wow_output/figures/ice_tau_vs_extinction.png
-14:26:01 | INFO    | 
+11:56:28 | INFO    |   figure saved: C:\Users\Emily\Downloads\Signal_Wow_updated\wow_output\figures\ice_example_spectra.png
+11:56:28 | INFO    |   figure saved: C:\Users\Emily\Downloads\Signal_Wow_updated\wow_output\figures\ice_maps.png
+11:56:28 | INFO    |   figure saved: C:\Users\Emily\Downloads\Signal_Wow_updated\wow_output\figures\ice_tau_vs_extinction.png
+11:56:28 | INFO    | 
 WOW! SIGNAL GAS-MAPPING PIPELINE REPORT
 ==========================================
 
@@ -109,6 +125,6 @@ Self-corrections applied:
   none
 
 Outputs:
-  figures: /Users/emilyaleman/Desktop/Signal_Wow_updated/wow_output/figures
-  tables:  /Users/emilyaleman/Desktop/Signal_Wow_updated/wow_output/tables
-  log:     /Users/emilyaleman/Desktop/Signal_Wow_updated/wow_output/pipeline.log
+  figures: C:\Users\Emily\Downloads\Signal_Wow_updated\wow_output\figures
+  tables:  C:\Users\Emily\Downloads\Signal_Wow_updated\wow_output\tables
+  log:     C:\Users\Emily\Downloads\Signal_Wow_updated\wow_output\pipeline.log

@@ -48,7 +48,7 @@
           "v_sys": 0.0,
           "n": 2042,
           "mean": 6.231442860640161,
-          "median": 5.469871095902849,
+          "median": 5.469871095902848,
           "std": 47.50706907354671,
           "observed": 27,
           "expected": 36.69783641551918,
@@ -61,7 +61,7 @@
           "v_sys": 2.0,
           "n": 2042,
           "mean": 6.231442860640161,
-          "median": 5.469871095902849,
+          "median": 5.469871095902848,
           "std": 47.50706907354671,
           "observed": 44,
           "expected": 53.39238773532189,
@@ -74,7 +74,7 @@
           "v_sys": 5.0,
           "n": 2042,
           "mean": 6.231442860640161,
-          "median": 5.469871095902849,
+          "median": 5.469871095902848,
           "std": 47.50706907354671,
           "observed": 68,
           "expected": 78.77309312829159,
@@ -164,8 +164,8 @@
           "radius_deg": 2.0,
           "v_sys": 0.0,
           "n": 7741,
-          "mean": 5.393098186915966,
-          "median": 4.274863425215745,
+          "mean": 5.393098186915967,
+          "median": 4.274863425215747,
           "std": 47.65658256634006,
           "observed": 123,
           "expected": 144.09681039273477,
@@ -177,8 +177,8 @@
           "radius_deg": 2.0,
           "v_sys": 2.0,
           "n": 7741,
-          "mean": 5.393098186915966,
-          "median": 4.274863425215745,
+          "mean": 5.393098186915967,
+          "median": 4.274863425215747,
           "std": 47.65658256634006,
           "observed": 177,
           "expected": 209.61531162204804,
@@ -190,8 +190,8 @@
           "radius_deg": 2.0,
           "v_sys": 5.0,
           "n": 7741,
-          "mean": 5.393098186915966,
-          "median": 4.274863425215745,
+          "mean": 5.393098186915967,
+          "median": 4.274863425215747,
           "std": 47.65658256634006,
           "observed": 267,
           "expected": 309.1601441536424,
@@ -202,7 +202,7 @@
       "frame_check": [
         {
           "field": "RA19h25m26s",
-          "lsr_minus_helio_kms": 10.276479795929564,
+          "lsr_minus_helio_kms": 10.276479795929566,
           "wow_helio_kms": -84.0,
           "wow_helio_to_lsr_kms": -73.72352020407044,
           "wow_lsr_kms": -74.0,
@@ -211,7 +211,7 @@
         },
         {
           "field": "RA19h28m18s",
-          "lsr_minus_helio_kms": 10.199270874561249,
+          "lsr_minus_helio_kms": 10.19927087456125,
           "wow_helio_kms": -84.0,
           "wow_helio_to_lsr_kms": -73.80072912543875,
           "wow_lsr_kms": -74.0,
@@ -255,8 +255,8 @@
       "sfd": [
         {
           "field": "RA19h25m26s",
-          "l": 11.656988062619572,
-          "b": -18.8992334608076,
+          "l": 11.656988062619577,
+          "b": -18.899233460807597,
           "cutout_deg": 4.0,
           "ebv_SandF_centre": 0.0824,
           "ebv_SandF_mean": 0.0828,
@@ -266,8 +266,8 @@
         },
         {
           "field": "RA19h28m18s",
-          "l": 11.90364717241034,
-          "b": -19.49408742419259,
+          "l": 11.903647172410341,
+          "b": -19.494087424192593,
           "cutout_deg": 4.0,
           "ebv_SandF_centre": 0.0872,
           "ebv_SandF_mean": 0.0869,
@@ -287,9 +287,9 @@
         "n_flagged_cool_star": 1,
         "n_detected_3sigma": 0,
         "frac": 0.0,
-        "expected_false_3sigma": 0.11204153662529773,
+        "expected_false_3sigma": 0.11204153662529774,
         "median_tau_detected": NaN,
-        "median_3sigma_upper_limit": 0.022578741622990978
+        "median_3sigma_upper_limit": 0.02257874162299098
       },
       "CO2": {
         "n": 93,
@@ -297,9 +297,9 @@
         "n_flagged_cool_star": 0,
         "n_detected_3sigma": 0,
         "frac": 0.0,
-        "expected_false_3sigma": 0.12284072087833847,
+        "expected_false_3sigma": 0.12284072087833849,
         "median_tau_detected": NaN,
-        "median_3sigma_upper_limit": 0.042247312863774894
+        "median_3sigma_upper_limit": 0.04224731286377522
       },
       "CO": {
         "n": 93,
@@ -307,12 +307,11 @@
         "n_flagged_cool_star": 6,
         "n_detected_3sigma": 0,
         "frac": 0.0,
-        "expected_false_3sigma": 0.1174411287518181,
+        "expected_false_3sigma": 0.11744112875181811,
         "median_tau_detected": NaN,
-        "median_3sigma_upper_limit": 0.06566949663740781
+        "median_3sigma_upper_limit": 0.06566949663740225
       }
     }
   },
-  "self_corrections": [],
-  "note": "stats.gaia regenerated on 2026-12-21 with the uncertainty-overlap velocity match (from the cached Gaia query); dust and ice sections are from the previous full run and are unchanged."
+  "self_corrections": []
 }

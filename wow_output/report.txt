@@ -17,6 +17,6 @@ Self-corrections applied:
   none
 
 Outputs:
-  figures: /Users/emilyaleman/Desktop/Signal_Wow_updated/wow_output/figures
-  tables:  /Users/emilyaleman/Desktop/Signal_Wow_updated/wow_output/tables
-  log:     /Users/emilyaleman/Desktop/Signal_Wow_updated/wow_output/pipeline.log
+  figures: C:\Users\Emily\Downloads\Signal_Wow_updated\wow_output\figures
+  tables:  C:\Users\Emily\Downloads\Signal_Wow_updated\wow_output\tables
+  log:     C:\Users\Emily\Downloads\Signal_Wow_updated\wow_output\pipeline.log
